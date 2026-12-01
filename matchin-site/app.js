@@ -155,10 +155,15 @@ function meetCard(m){
 }
 
 /* ---------- 매장 검색 ---------- */
+// 카카오 결과가 기존 매장과 같은 가게인지: 이름이 겹치고 150m 안이면 같은 곳으로 봐요
+const normName = n => String(n || '').replace(/\s+/g, '').replace(/(본점|직영점)$/, '').toLowerCase();
+const distM = (a, b) => { const R = 6371000, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r; const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const sameStore = p => BASE_STORES.find(b => { const x = normName(b.name), y = normName(p.name); return x && y && (x === y || (y.startsWith(x) && /점$/.test(y)) || (x.startsWith(y) && /점$/.test(x))) && distM(b, p) < 150; });
 function storePicker(selId, act, placeholder){
   const q = S.storeQ.trim(), sel = ST(selId);
-  const local = STORES.filter(x => !q || x.name.includes(q)).slice(0, q ? 6 : 8);
-  const kres = q && placesReady() ? (S.placeRes || []).filter(p => !local.some(l => l.id === p.id)) : [];
+  let local = STORES.filter(x => !q || x.name.includes(q)).slice(0, q ? 6 : 8);
+  const dup = (S.placeRes || []).map(sameStore).filter(Boolean); dup.forEach(b => { if (!local.includes(b)) local.unshift(b); });
+  const kres = q && placesReady() ? (S.placeRes || []).filter(p => !local.some(l => l.id === p.id) && !sameStore(p)) : [];
   return `<input class="inp" id="store-q" placeholder="${placeholder}" value="${esc(S.storeQ)}" autocomplete="off" style="margin-top:10px">
     <div class="selst">${thumb(sel, 40, 10)}<span style="flex:1;min-width:0"><b>${esc(sel.name)}</b><span class="cap2">${esc(sel.cname || sel.cat)} · ${esc(sel.area || '')}</span></span><span class="chip acc">선택됨</span></div>
     ${local.length ? `<div class="pills" style="margin-top:10px">${local.map(x => `<button type="button" class="${selId === x.id ? 'on' : ''}" data-act="${act}" data-v="${x.id}">${esc(x.name)}</button>`).join('')}</div>` : ''}
@@ -613,7 +618,7 @@ const A = {
   finishRate: d => { const R = S.form.rate || {}; const ids = Object.keys(R); if (!ids.length) { S.err = '별점을 하나 이상 골라 주세요.'; return render(); } run(async () => { for (const u of ids) await B.rate(d.id, me(), u, R[u]); S.form = {}; back(); }, '신뢰 별점을 보냈어요'); },
   ccap: d => { S.form.cap = +d.v; render(); },
   cstore: d => { S.form.store = d.v; S.storeQ = ''; S.placeRes = []; render(); },
-  pickPlace: d => { const p = (S.placeRes || [])[+d.i]; if (!p) return; setPlaces([p]); B.savePlace(p, me()).catch(e => { console.warn(e); toast(errText(e), true); }); A[d.for]({ v: p.id }); },
+  pickPlace: d => { const p = (S.placeRes || [])[+d.i]; if (!p) return; const same = sameStore(p); if (same) return A[d.for]({ v: same.id }); setPlaces([p]); B.savePlace(p, me()).catch(e => { console.warn(e); toast(errText(e), true); }); A[d.for]({ v: p.id }); },
   photoDel: () => { S.draft.photo = ''; S.draft.thumb = ''; render(); },
   crsv: d => { S.form.rsv = d.v; render(); },
   ctag: d => { const t = S.form.tags, i = t.indexOf(d.v); if (i >= 0) t.splice(i, 1); else t.push(d.v); render(); },
