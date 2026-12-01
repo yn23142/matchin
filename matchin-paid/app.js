@@ -1,8 +1,8 @@
-import { ICONS } from './vendor/icons.js?v=paid-demo1';
-import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=paid-demo1';
-import { makeBackend, monthKey } from './backend.js?v=paid-demo1';
+import { ICONS } from './vendor/icons.js?v=paid-demo2';
+import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=paid-demo2';
+import { makeBackend, monthKey } from './backend.js?v=paid-demo2';
 import { toString as qrSvg } from './vendor/qrcode.js';
-import { searchPlaces, placesReady } from './places.js?v=paid-demo1';
+import { searchPlaces, placesReady } from './places.js?v=paid-demo2';
 
 /* ---------- 기본 도구 ---------- */
 const $app = document.getElementById('app');
@@ -401,14 +401,72 @@ const screens = {
     </div>${cta(btn, meta)}`;
   },
   checkin({ id }){
-    const m = M(id), st = ST(m.store);
-    return `${navBar('현장 체크인')}<div class="scroll"><div class="pad">
+    const m = M(id), st = ST(m.store), sc = S.scanning === id;
+    return `${navBar('현장 체크인')}<div class="scroll" style="padding-bottom:130px"><div class="pad">
       <div class="row" style="gap:12px;margin-top:4px">${thumb(st, 48, 12)}<div><b style="font-size:16px">${esc(m.title)}</b><div class="cap">${esc(st.name)} · ${when(m.startAt)}</div></div></div>
-      <div class="box" style="margin-top:22px;display:flex;gap:12px;align-items:center">${I('qr-code', 34, 'd', 'color:var(--acc);flex:none')}<span style="font-size:14px;line-height:1.55"><b>가장 빠른 방법</b><br>휴대폰 기본 카메라로 주최자 화면의 QR을 비추고, 뜨는 링크를 누르세요.</span></div>
-      <div style="font-size:18px;font-weight:700;margin-top:26px">QR이 안 되면 4자리 코드</div>
-      <input id="ck-code" class="inp" inputmode="numeric" maxlength="4" autocomplete="one-time-code" style="font-size:32px;font-weight:800;letter-spacing:.4em;text-align:center;margin-top:12px" placeholder="····">
+      <div class="scanbox ${sc ? 'on' : ''}"><div class="vf"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>${sc ? '<i class="ln"></i>' : ''}${I('qr-code', 64, 'd')}</div><p>${sc ? 'QR을 읽는 중…' : '주최자 화면의 QR을 네모 안에 비춰 주세요'}</p></div>
+      <button type="button" class="btn pri" data-act="scanQr" data-id="${id}" ${sc ? 'disabled' : ''} style="margin-top:14px">${I('camera', 20, 'f')} ${sc ? '스캔 중…' : 'QR 스캔하기'}</button>
+      <div style="font-size:16px;font-weight:700;margin-top:28px">QR이 안 되면 4자리 코드</div>
+      <input id="ck-code" class="inp" inputmode="numeric" maxlength="4" autocomplete="one-time-code" style="font-size:30px;font-weight:800;letter-spacing:.4em;text-align:center;margin-top:10px" placeholder="····">
+      <button type="button" class="btn line" data-act="checkin" data-id="${id}" style="margin-top:10px">코드로 체크인</button>
       <p class="hint">같은 자리에 있었다는 증거예요. 체크인하면 이 모임에서 쓰는 후기가 <b>동석 인증 ×1.5</b>로 반영돼요. 모임 30분 전부터 5시간 뒤까지 가능해요.</p>${errBox()}
-    </div></div>${cta(`<button type="button" class="btn pri" data-act="checkin" data-id="${id}">체크인</button>`)}`;
+    </div></div>`;
+  },
+  checked({ id }){
+    const m = M(id), st = ST(m.store), chk = m.checkedIn || [], started = Date.now() >= m.startAt;
+    const myDine = S.reviews.find(r => r.uid === me() && r.meet === id);
+    const used = P.history.find(h => h.kind === 'use' && h.meet === id);
+    const steps = [['pencil-simple', '동석 후기 쓰기', '체크인한 사람만 · 가중치 ×1.5', !!myDine], ['star', '동석자 신뢰 별점', '같이 먹은 사람에게만 남겨요', false], ['chats-circle', '모임 대화방', '도착 인사, 메뉴 정하기', false]];
+    return `${navBar('체크인 완료')}<div class="scroll" style="padding-bottom:130px"><div class="pad" style="text-align:center;padding-top:26px">
+      <div class="okc">${I('check', 40, 'f')}</div>
+      <div style="font-size:24px;font-weight:800;margin-top:18px;letter-spacing:-.03em">동석 인증 완료</div>
+      <p class="cap" style="margin-top:6px">${esc(st.name)}에서 같이 먹은 기록이 남았어요</p>
+      <div class="box" style="text-align:left;margin-top:20px">
+        <div class="kv"><span>이 모임 후기 반영</span><b style="color:var(--acc)">동석 인증 ×1.5</b></div>
+        <div class="kv"><span>체크인</span><b>${chk.length} / ${(m.members || []).length}명</b></div>
+        <div class="kv"><span>사용한 참여권</span><b>${used ? (used.by === 'trial' ? '첫 모임 무료' : esc(PLANS[used.by] ? PLANS[used.by].name : '회원권') + ' 1회') : '회원권 1회'}</b></div>
+        <div class="kv"><span>주최자 정산</span><b>+${won(HOST_PAY)} (내 체크인분)</b></div>
+      </div>
+      <div class="avrow">${chk.map(u => `<span>${av(u, 'sm')}<em>${esc(nick(u))}</em></span>`).join('')}</div>
+      <div class="sec" style="text-align:left;margin-top:22px">이제 할 일</div>
+      <div class="nsteps">${steps.map(([ic, a, b, done], i) => `<div class="${done ? 'done' : ''}"><span class="n">${done ? I('check', 14, 'f') : i + 1}</span><span style="flex:1;text-align:left"><b>${a}</b><span class="cap2">${b}</span></span>${I(ic, 20, 'd', 'color:var(--g400)')}</div>`).join('')}</div>
+    </div></div>${cta(!started ? `<button type="button" class="btn pri" data-act="go" data-s="room" data-id="${id}">모임 대화방으로</button>` : !myDine ? `<button type="button" class="btn pri" data-act="go" data-s="dineReview" data-id="${id}">동석 후기 쓰기</button>` : `<button type="button" class="btn pri" data-act="go" data-s="rate" data-id="${id}">신뢰 별점 남기기</button>`)}`;
+  },
+  scoreUp({ id }){
+    const m = M(id), st = ST(m.store), k = scoreOf(st.id), b = S.scoreBefore || { score: k.score, shown: false, sw: 0, n: 0 };
+    const mine = k.rows.find(x => x.r.uid === me());
+    return `${navBar('매장 점수 반영')}<div class="scroll" style="padding-bottom:130px"><div class="pad">
+      <div class="mcardx" style="text-align:center;padding:24px 18px">
+        <div class="row" style="justify-content:center;gap:10px">${thumb(st, 40, 12)}<b style="font-size:17px">${esc(st.name)}</b></div>
+        <div class="row" style="justify-content:center;gap:16px;margin-top:16px;align-items:baseline"><span style="font-size:22px;color:#AEB5BF;font-weight:800">${b.shown ? b.score.toFixed(2) : '수집 중'}</span><span style="color:#AEB5BF">→</span><span style="font-size:46px;font-weight:900;color:#FF7A55;letter-spacing:-.03em">${k.shown ? k.score.toFixed(2) : '수집 중'}</span></div>
+        <div class="ft" style="margin-top:6px">${k.shown ? (b.shown ? 'MATCHIN 점수가 갱신됐어요' : '내 동석 후기로 점수가 처음 공개됐어요') : `공개까지 가중치 ${k.sw.toFixed(1)} / 5 · 작성자 ${k.n} / 3명`}</div>
+      </div>
+      <div class="sec" style="margin-top:22px">내 후기가 반영된 방식</div>
+      <div class="box">
+        <div class="kv"><span>내 별점</span><b>${mine ? '★'.repeat(mine.r.s) : '-'}</b></div>
+        <div class="kv"><span>동석 인증</span><b style="color:var(--acc)">×${mine ? mine.vw : 1.5}</b></div>
+        <div class="kv"><span>변별력 (별점을 가려 주는 정도)</span><b>×${mine ? mine.dw : 1}</b></div>
+        <div class="kv"><span>최종 가중치</span><b>${mine ? mine.w.toFixed(2) : '-'}</b></div>
+      </div>
+      <p class="hint">광고·협찬 후기는 동석 인증을 받을 수 없어서 ×0.5로만 반영돼요. 같이 먹은 사람의 후기가 점수를 움직여요.</p>
+    </div></div>${cta(`<button type="button" class="btn pri" data-act="go" data-s="rate" data-id="${id}">동석자 신뢰 별점 남기기</button>`)}`;
+  },
+  meetDone({ id }){
+    const m = M(id), st = ST(m.store), g = gradeOf(me()), s = statsOf(me()), nx = Math.min(4, g + 1), cond = COND[nx] ? COND[nx](s) : [];
+    const sent = S.ratings.filter(r => r.meet === id && r.rater === me()).length;
+    return `<div class="scroll" style="padding-bottom:150px"><div class="pad" style="padding-top:56px;text-align:center">
+      <div class="okc" style="background:#191F28">${I('confetti', 40, 'f')}</div>
+      <div style="font-size:24px;font-weight:800;margin-top:20px;letter-spacing:-.03em">모임 완료!</div>
+      <p class="cap" style="margin-top:6px">${esc(m.title)} · ${esc(st.name)}</p>
+      <div class="box" style="text-align:left;margin-top:22px">
+        <div class="kv"><span>동석 인증</span><b>완료</b></div>
+        <div class="kv"><span>동석 후기</span><b>${S.reviews.some(r => r.uid === me() && r.meet === id) ? '반영됨 ×1.5' : '아직'}</b></div>
+        <div class="kv"><span>보낸 신뢰 별점</span><b>${sent}명</b></div>
+        <div class="kv"><span>남은 회원권</span><b>${P.left}회${P.trial ? ' + 첫 모임 무료' : ''}</b></div>
+      </div>
+      <div class="box" style="text-align:left;margin-top:12px"><div class="row"><b>내 등급</b><span class="sp"></span>${gb(g)}</div>
+        ${g < 4 ? `<div class="cap2" style="margin:8px 0 6px">${GRADES[nx]}까지</div>${cond.map(c => `<div class="kv"><span>${c[0]}</span><b>${typeof c[1] === 'number' ? (Number.isInteger(c[1]) ? c[1] : c[1].toFixed(1)) : c[1]} / ${c[2]}${c[3]}</b></div>`).join('')}` : ''}</div>
+    </div></div>${cta(`<button type="button" class="btn pri" data-act="tab" data-t="meets">다음 모임 둘러보기</button>`)}`;
   },
   dineReview({ id }){
     const m = M(id), st = ST(m.store);
@@ -743,7 +801,9 @@ const A = {
   kwT: d => { const i = S.draft.kw.indexOf(d.v); if (i >= 0) S.draft.kw.splice(i, 1); else S.draft.kw.push(d.v); render(); },
   revisit: d => { S.draft.revisit = +d.v; render(); },
   postReview: () => { if (!banned()) saveDraft(false); },
-  dinePost: () => { if (!banned()) saveDraft(true); },
+  dinePost: () => { if (banned()) return; const st = S.draft && S.draft.st; S.scoreBefore = st ? scoreOf(st) : null; saveDraft(true); },
+  scanQr: d => { if (S.scanning) return; S.scanning = d.id; S.err = ''; render();
+    setTimeout(async () => { const code = B.demoCode ? B.demoCode(d.id) : ''; try { await B.checkin(d.id, me(), code); track('checkin', { via: 'qr' }); S.scanning = null; if (cur().s === 'checkin') S.stack[S.stack.length - 1] = { s: 'checked', id: d.id }; render(true); toast('동석 인증 완료'); } catch (e) { S.scanning = null; S.err = 'QR을 읽지 못했어요. 4자리 코드로 체크인해 주세요.'; render(); } }, 1700); },
   delReview: d => { if (!window.confirm || window.confirm('이 후기를 삭제할까요?')) run(() => B.deleteReview(d.st, me()), '삭제했어요'); },
   join: d => { S.err = ''; S.sheet = { type: 'join', id: d.id }; render(); },
   closeSheet: () => { S.sheet = null; S.err = ''; render(); },
@@ -769,9 +829,9 @@ const A = {
   showCode: d => run(async () => { S.code[d.id] = await B.getCode(d.id); }),
   hostCheckin: d => run(async () => { const c = S.code[d.id] || await B.getCode(d.id); S.code[d.id] = c; await B.checkin(d.id, me(), c); }, '체크인 완료'),
   checkin: d => { const c = val('ck-code').replace(/\D/g, ''); if (c.length !== 4) { S.err = '4자리 숫자를 입력해 주세요.'; return render(); }
-    run(async () => { try { await B.checkin(d.id, me(), c); } catch (e) { if (String(e.code || '').includes('permission')) throw { code: 'bad-code' }; throw e; } if (cur().s === 'checkin') S.stack.pop(); }, '동석 인증 완료');
+    run(async () => { try { await B.checkin(d.id, me(), c); } catch (e) { if (String(e.code || '').includes('permission')) throw { code: 'bad-code' }; throw e; } if (cur().s === 'checkin') S.stack[S.stack.length - 1] = { s: 'checked', id: d.id }; }, '동석 인증 완료');
   },
-  finishRate: d => { const R = S.form.rate || {}; const ids = Object.keys(R); if (!ids.length) { S.err = '별점을 하나 이상 골라 주세요.'; return render(); } run(async () => { for (const u of ids) await B.rate(d.id, me(), u, R[u]); S.form = {}; back(); }, '신뢰 별점을 보냈어요'); },
+  finishRate: d => { const R = S.form.rate || {}; const ids = Object.keys(R); if (!ids.length) { S.err = '별점을 하나 이상 골라 주세요.'; return render(); } run(async () => { for (const u of ids) await B.rate(d.id, me(), u, R[u]); S.form = {}; S.stack[S.stack.length - 1] = { s: 'meetDone', id: d.id }; render(true); }, '신뢰 별점을 보냈어요'); },
   ccap: d => { S.form.cap = +d.v; render(); },
   cstore: d => { S.form.store = d.v; S.storeQ = ''; S.placeRes = []; render(); },
   pickPlace: d => { const p = (S.placeRes || [])[+d.i]; if (!p) return; track('place_pick', { category: p.cat }); const same = sameStore(p); if (same) return A[d.for]({ v: same.id }); setPlaces([p]); B.savePlace(p, me()).catch(e => { console.warn(e); toast(errText(e), true); }); A[d.for]({ v: p.id }); },
@@ -828,7 +888,7 @@ async function saveDraft(dine){
   const existing = S.reviews.find(x => x.uid === me() && x.st === d.st);
   if (!dine && existing && existing.v === 'dine') { S.err = '이 매장에는 이미 동석 인증 후기가 있어요. 일반 후기로 덮어쓸 수 없어요.'; return render(); }
   track('review_post', { verified: r.v, has_photo: r.photo ? 'yes' : 'no', store_type: d.st.startsWith('k') ? 'searched' : 'featured' });
-  await run(async () => { await B.saveReview(r); const pl = PLACES[d.st]; if (d.thumb && pl && !pl.thumb) await B.setPlaceThumb(d.st, d.thumb, me()).catch(e => console.warn('thumb', e)); S.draft = null; if (dine) { if (cur().s === 'dineReview') S.stack.pop(); } else { S.tab = 'home'; S.stack = [{ s: 'home' }]; } }, existing ? '후기를 고쳤어요' : '후기를 올렸어요');
+  await run(async () => { await B.saveReview(r); const pl = PLACES[d.st]; if (d.thumb && pl && !pl.thumb) await B.setPlaceThumb(d.st, d.thumb, me()).catch(e => console.warn('thumb', e)); S.draft = null; if (dine) { if (cur().s === 'dineReview') S.stack[S.stack.length - 1] = { s: 'scoreUp', id: cur().id }; } else { S.tab = 'home'; S.stack = [{ s: 'home' }]; } }, existing ? '후기를 고쳤어요' : '후기를 올렸어요');
 }
 function sendMsg(t){ t = (t || '').trim().slice(0, 500); if (!t || banned()) return; const r = roomsOf().find(x => x.id === cur().id); if (!r) return; S.chatDraft = ''; B.sendMessage(r.path, { uid: me(), t }).catch(e => { S.err = errText(e); toast(S.err); }); }
 

@@ -1,5 +1,5 @@
 // 데이터 저장소: Firebase(실서비스) 또는 이 브라우저 안의 체험 모드(localStorage)
-import { firebaseConfig } from './firebase-config.js?v=paid-demo1';
+import { firebaseConfig } from './firebase-config.js?v=paid-demo2';
 
 export const monthKey = (t = Date.now()) => { const d = new Date(t); return d.getUTCFullYear() * 100 + (d.getUTCMonth() + 1); };
 
@@ -128,7 +128,13 @@ function seedDemo(){
     R('u6', 's8', 2, '주말엔 너무 붐벼서 정신없었어요.', 'none', { taste: 2, value: 2, service: 1, mood: 1 }, ['시끄러워요'], {}),
     R('u5', 's2', 4, '항정살김볶 양 많고 싸요. 시험기간 단골.', 'none', { taste: 2, value: 3, service: 2, mood: 2 }, ['학생 가격'], { '항정살김치볶음밥': 1 }),
     R('u1', 's7', 4, '통마늘알곱창 진짜 맛있어요.', 'dine', { taste: 3, value: 2, service: 2, mood: 2 }, ['시그니처가 확실해요'], { '통마늘알곱창': 1 }),
-    R('me', 's3', 4, '해장으로 최고. 다대기 따로 달라고 하세요.', 'dine', { taste: 3, value: 3, service: 2, mood: 2 }, ['재료가 신선해요'], { '순댓국': 1 })
+    R('me', 's3', 4, '해장으로 최고. 다대기 따로 달라고 하세요.', 'dine', { taste: 3, value: 3, service: 2, mood: 2 }, ['재료가 신선해요'], { '순댓국': 1 }),
+    R('me', 's2', 3, '가성비는 좋은데 평범해요.', 'none', { taste: 2, value: 3, service: 2, mood: 2 }, ['학생 가격'], { '항정살김치볶음밥': 1 }),
+    R('me', 's4', 5, '고기 질이 확실히 달라요.', 'dine', { taste: 3, value: 2, service: 3, mood: 3 }, ['직접 구워 주세요'], { '항정살': 1 }),
+    R('me', 's6', 2, '웨이팅에 비해 아쉬웠어요.', 'none', { taste: 2, value: 1, service: 1, mood: 2 }, ['오래 기다렸어요'], { '대창': 0 }),
+    R('me', 's8', 4, '방어 철엔 여기.', 'none', { taste: 3, value: 3, service: 2, mood: 1 }, ['재료가 신선해요'], { '방어': 1 }),
+    R('u6', 's1', 4, '탕수육 소스가 진해요.', 'dine', { taste: 3, value: 2, service: 2, mood: 2 }, ['시그니처가 확실해요'], { '탕수육': 1 }),
+    R('u2', 's1', 5, '짬뽕 국물은 근처 최고.', 'dine', { taste: 3, value: 3, service: 2, mood: 2 }, ['불향·풍미가 좋아요'], { '짬뽕': 1 })
   ];
   const reviews = {}; list.forEach((r, i) => { reviews[`${r.st}_${r.uid}`] = { ...r, createdAt: now - (i + 1) * 9 * H }; });
   const intro = (a, b, c) => ({ recent: a, fav: b, must: c });
@@ -139,7 +145,7 @@ function seedDemo(){
     m4: { host: 'u3', store: 's3', title: '복학생 점심 국밥 투어', startAt: at(9, 12), cap: 4, rsvBy: '바로 입장', tags: ['복학생 환영', '점심'], intro: intro('국밥 지도 만드는 중', '순댓국', '모둠순대'), members: ['u3', 'u6'], checkedIn: [], status: 'open', createdAt: now - day },
     m5: { host: 'me', store: 's1', title: '진상천 짬뽕 번개', startAt: now - 5 * day, cap: 5, rsvBy: '주최자가 네이버 예약', tags: ['저녁'], intro: intro('중식 노포 찾는 중', '짬뽕', '짜춘결'), members: ['me', 'u4', 'u1', 'u2', 'u5'], checkedIn: ['me', 'u4', 'u1', 'u2', 'u5'], status: 'open', createdAt: now - 8 * day },
     m6: { host: 'me', store: 's2', title: '시험 끝! 장독대 김볶 번개', startAt: now + 40 * 60e3, cap: 4, rsvBy: '바로 입장', tags: ['저녁', '번개'], intro: intro('흑석 밥집 기록 중', '김치볶음밥', '항정살김볶'), members: ['me', 'u4', 'u2'], checkedIn: ['me'], status: 'open', createdAt: now - day },
-    m7: { host: 'u4', store: 's1', title: '진상천 짜춘결 원정대', startAt: now + 20 * 60e3, cap: 5, rsvBy: '주최자가 네이버 예약', tags: ['저녁'], intro: intro('중식 노포 투어', '짬뽕', '짜춘결'), members: ['u4', 'me', 'u1', 'u6'], checkedIn: ['u4', 'u1'], status: 'open', createdAt: now - 2 * day },
+    m7: { host: 'u4', store: 's1', title: '진상천 짜춘결 원정대', startAt: now - 15 * 60e3, cap: 5, rsvBy: '주최자가 네이버 예약', tags: ['저녁'], intro: intro('중식 노포 투어', '짬뽕', '짜춘결'), members: ['u4', 'me', 'u1', 'u6'], checkedIn: ['u4', 'u1'], status: 'open', createdAt: now - 2 * day },
     m0: { host: 'u6', store: 's3', title: '진미순대 해장 모임', startAt: now - 10 * day, cap: 4, rsvBy: '바로 입장', tags: ['점심'], intro: intro('흑석 10년차', '국밥', '머릿고기'), members: ['u6', 'me', 'u3'], checkedIn: ['u6', 'me', 'u3'], status: 'open', createdAt: now - 14 * day }
   };
   reviews['s3_me'].meet = 'm0';
@@ -164,7 +170,7 @@ function seedDemo(){
 
 // ---------- 체험 모드: 이 브라우저에만 저장 ----------
 function localBackend(){
-  const KEY = 'matchin-paid-proto-v2';
+  const KEY = 'matchin-paid-proto-v3';
   let D; try { D = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   D = D || seedDemo();
   const subs = new Set();
@@ -200,6 +206,7 @@ function localBackend(){
     leaveMeet: async (meetId, uid) => { const m = D.meets[meetId]; m.members = m.members.filter(x => x !== uid); save(); },
     cancelMeet: async meetId => { D.meets[meetId].status = 'cancelled'; save(); },
     getCode: async meetId => D.secret[meetId] || '',
+    demoCode: id => D.secret[id],
     checkin: async (meetId, uid, code) => { const m = D.meets[meetId]; if (code !== D.secret[meetId] || !m.members.includes(uid)) fail('permission-denied'); if (!m.checkedIn.includes(uid)) m.checkedIn.push(uid); save(); },
     sendMessage: async (path, msg) => { (D.msgs[path] ||= []).push({ id: id(), ...msg, createdAt: Date.now() }); save(); },
     rate: async (meet, rater, ratee, s) => { D.ratings[`${meet}_${rater}_${ratee}`] = { meet, rater, ratee, s, createdAt: Date.now() }; save(); },
