@@ -565,3 +565,6 @@ button.pass{display:block;font:inherit;cursor:pointer}
 .nsteps b{display:block;font-size:14.5px}.nsteps .cap2{display:block}
 .nsteps .n{width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12.5px;font-weight:800;flex:none}
 .nsteps .done .n{background:var(--ok)}
+.alab{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#8C8A84;letter-spacing:.05em;text-shadow:0 0 3px #F2F1EC,0 0 3px #F2F1EC}
+.alab.w{color:#5C9BD1;font-size:14px;letter-spacing:.4em;text-shadow:none}
+.alab.u{color:#9A8F7A;font-size:11px}

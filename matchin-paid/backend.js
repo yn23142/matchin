@@ -1,5 +1,5 @@
 // 데이터 저장소: Firebase(실서비스) 또는 이 브라우저 안의 체험 모드(localStorage)
-import { firebaseConfig } from './firebase-config.js?v=paid-demo2';
+import { firebaseConfig } from './firebase-config.js?v=paid-demo5';
 
 export const monthKey = (t = Date.now()) => { const d = new Date(t); return d.getUTCFullYear() * 100 + (d.getUTCMonth() + 1); };
 
@@ -134,6 +134,21 @@ function seedDemo(){
     R('me', 's6', 2, '웨이팅에 비해 아쉬웠어요.', 'none', { taste: 2, value: 1, service: 1, mood: 2 }, ['오래 기다렸어요'], { '대창': 0 }),
     R('me', 's8', 4, '방어 철엔 여기.', 'none', { taste: 3, value: 3, service: 2, mood: 1 }, ['재료가 신선해요'], { '방어': 1 }),
     R('u6', 's1', 4, '탕수육 소스가 진해요.', 'dine', { taste: 3, value: 2, service: 2, mood: 2 }, ['시그니처가 확실해요'], { '탕수육': 1 }),
+    R('u6', 's2', 3, '양은 많은데 맛은 무난.', 'dine', { taste: 2, value: 3, service: 2, mood: 2 }, ['학생 가격'], {}),
+    R('u6', 's7', 5, '알곱창 최고.', 'dine', { taste: 3, value: 2, service: 2, mood: 2 }, ['시그니처가 확실해요'], {}),
+    R('u6', 's5', 2, '연기가 너무 심해요.', 'none', { taste: 2, value: 2, service: 1, mood: 1 }, ['시끄러워요'], {}),
+    R('u1', 's3', 4, '해장 순댓국 인정.', 'dine', { taste: 3, value: 3, service: 2, mood: 2 }, ['양이 넉넉해요'], {}),
+    R('u1', 's4', 5, '고기 두께가 다릅니다.', 'dine', { taste: 3, value: 2, service: 3, mood: 2 }, ['직접 구워 주세요'], {}),
+    R('u1', 's8', 3, '가격 흥정 필수.', 'none', { taste: 2, value: 2, service: 1, mood: 1 }, ['가격이 비싸요'], {}),
+    R('u1', 's2', 2, '저는 좀 느끼했어요.', 'none', { taste: 1, value: 2, service: 2, mood: 2 }, [], {}),
+    R('u2', 's3', 5, '순대 직접 만드는 집.', 'dine', { taste: 3, value: 3, service: 2, mood: 2 }, ['재료가 신선해요'], {}),
+    R('u2', 's6', 4, '볶음밥 필수.', 'dine', { taste: 3, value: 2, service: 2, mood: 2 }, ['불향·풍미가 좋아요'], {}),
+    R('u2', 's4', 3, '웨이팅이 길어요.', 'none', { taste: 2, value: 2, service: 2, mood: 2 }, ['오래 기다렸어요'], {}),
+    R('u2', 's7', 2, '대창은 별로.', 'none', { taste: 1, value: 2, service: 2, mood: 2 }, [], {}),
+    R('u4', 's6', 5, '양곱창 퀄리티 좋아요.', 'dine', { taste: 3, value: 2, service: 3, mood: 2 }, [], {}),
+    R('u4', 's3', 3, '무난한 국밥.', 'none', { taste: 2, value: 3, service: 2, mood: 2 }, [], {}),
+    R('u4', 's8', 4, '회 신선해요.', 'dine', { taste: 3, value: 2, service: 2, mood: 1 }, [], {}),
+    R('u4', 's4', 2, '불판 관리가 아쉬워요.', 'none', { taste: 2, value: 1, service: 1, mood: 2 }, [], {}),
     R('u2', 's1', 5, '짬뽕 국물은 근처 최고.', 'dine', { taste: 3, value: 3, service: 2, mood: 2 }, ['불향·풍미가 좋아요'], { '짬뽕': 1 })
   ];
   const reviews = {}; list.forEach((r, i) => { reviews[`${r.st}_${r.uid}`] = { ...r, createdAt: now - (i + 1) * 9 * H }; });
@@ -170,7 +185,7 @@ function seedDemo(){
 
 // ---------- 체험 모드: 이 브라우저에만 저장 ----------
 function localBackend(){
-  const KEY = 'matchin-paid-proto-v3';
+  const KEY = 'matchin-paid-proto-v4';
   let D; try { D = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   D = D || seedDemo();
   const subs = new Set();

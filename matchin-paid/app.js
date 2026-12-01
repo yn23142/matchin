@@ -1,8 +1,9 @@
-import { ICONS } from './vendor/icons.js?v=paid-demo2';
-import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=paid-demo2';
-import { makeBackend, monthKey } from './backend.js?v=paid-demo2';
+import { ICONS } from './vendor/icons.js?v=paid-demo5';
+import { GEO } from './geo.js?v=paid-demo5';
+import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=paid-demo5';
+import { makeBackend, monthKey } from './backend.js?v=paid-demo5';
 import { toString as qrSvg } from './vendor/qrcode.js';
-import { searchPlaces, placesReady } from './places.js?v=paid-demo2';
+import { searchPlaces, placesReady } from './places.js?v=paid-demo5';
 
 /* ---------- 기본 도구 ---------- */
 const $app = document.getElementById('app');
@@ -24,6 +25,7 @@ const ST = id => STORES.find(s => s.id === id) || PLACES[id] || { id, name: '알
 const catOf = st => CATS[st.cat] || CATS['한식'];
 const thumb = (st, s = 56, r = 14) => { const im = st.img || st.thumb; if (im) return `<span class="thumb photo" style="width:${s}px;height:${s}px;border-radius:${r}px;background:#eee url(${esc(im)}) center/cover"></span>`; const [bg, fg, i] = catOf(st); return `<span class="thumb" style="width:${s}px;height:${s}px;border-radius:${r}px;background:linear-gradient(145deg,${bg},#fff 140%);color:${fg}">${I(i, Math.round(s * .52), 'd')}</span>`; };
 const hero = (st, label = '') => { if (!st.img && st.thumb) return `<div class="hero photo" style="background:#ddd url(${esc(st.thumb)}) center/cover"><span class="aib">회원이 올린 사진</span>${label ? `<span class="lbl">${esc(label)}</span>` : ''}</div>`; if (st.img) return `<div class="hero photo" style="background:#ddd url(${st.img}) center 55%/cover"><span class="aib">AI 생성 이미지 · 실제 매장 사진 아님</span><span class="lbl">${label ? esc(label) + ' · ' : ''}대표 메뉴 ${esc(st.imgMenu)}</span></div>`; const [bg, fg, i] = catOf(st); return `<div class="hero" style="background:linear-gradient(160deg,${bg} 0%,#fff 130%);color:${fg}"><span style="position:relative">${I(i, 110, 'd')}</span>${label ? `<span class="lbl">${esc(label)}</span>` : ''}</div>`; };
+const LOGO = w => `<svg viewBox="160 220 704 660" width="${w}" height="${w}" aria-hidden="true"><path d="M212 520h600c0 166-134 300-300 300S212 686 212 520z" fill="currentColor"/><path d="M372 376l96 92 190-196" fill="none" stroke="currentColor" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const gb = g => `<span class="gb g${g + 1}">${g === 4 ? I('crown', 11, 'f') + ' ' : ''}${GRADES[g]}</span>`;
 const vb = v => `<span class="vb ${v}">${I(v === 'dine' ? 'seal-check' : 'info', 13, v === 'dine' ? 'f' : 'r')}${VER[v] ? VER[v][0] : '미인증'}</span>`;
 const DAYS = ['일','월','화','수','목','금','토'];
@@ -58,7 +60,7 @@ const myBan = () => { const b = S.bans.find(x => x.id === me()); return b && b.u
 const banned = () => { const b = myBan(); if (b) { toast(`이용이 정지된 상태예요 (${new Date(b.until).toLocaleDateString('ko-KR')}까지)`, true); return true; } return false; };
 /* ---------- 유료 버전: 회원권 (프로토타입 · 이 브라우저에만 저장, 실제 결제 없음) ---------- */
 const PLANS = {
-  single: { name: '1회권', price: 3900, credits: 1, sub: '한 번만 가볍게', terms: '단건 결제 · 30일 안에 사용', icon: 'ticket' },
+  single: { name: '1회권', price: 3000, credits: 1, sub: '한 번만 가볍게', terms: '단건 결제 · 30일 안에 사용', icon: 'ticket' },
   monthly: { name: '월 회원권', price: 10900, credits: 4, sub: '한 달 모임 4번 · 회당 2,725원', terms: '매달 자동 결제 · 언제든 해지', icon: 'calendar-check', best: true },
   campus: { name: '캠퍼스 제휴', price: 0, credits: 4, sub: '학생회·동아리 코드로 학기 이용', terms: '학기 단위 · 학교·단체가 결제', icon: 'users-four' }
 };
@@ -273,7 +275,7 @@ const screens = {
   login(){
     const a = S.auth, local = B && B.mode === 'local';
     return `<div class="scroll" style="padding-bottom:40px"><div class="pad" style="padding-top:56px">
-      <div class="wm" style="font-size:30px"><i style="width:34px;height:34px;border-radius:10px">${I('fork-knife', 20, 'f')}</i>MATCHIN</div>
+      <div class="wm" style="font-size:30px"><i style="width:34px;height:34px;border-radius:10px">${LOGO(22)}</i>MATCHIN</div>
       <div style="font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.35;margin-top:22px">믿을 수 있는 후기,<br>같이 먹으며 쌓는다</div>
       <p class="cap" style="line-height:1.6;margin:10px 0 0">광고 없는 솔직 후기는 무료. 같이 먹는 맛집 모임은<br>회원권으로 참여해요. 첫 모임은 무료예요.</p>
       <button type="button" class="btn line" data-act="google" style="margin-top:34px;display:flex;align-items:center;justify-content:center;gap:10px;padding:17px" ${a.busy ? 'disabled' : ''}><span style="width:22px;height:22px;border-radius:50%;background:conic-gradient(#EA4335 0 25%,#FBBC05 0 50%,#34A853 0 75%,#4285F4 0);display:inline-block"></span>${a.busy ? '잠시만요…' : 'Google로 간편 시작'}</button>
@@ -300,7 +302,7 @@ const screens = {
     const list = S.reviews.filter(r => S.feedF === 'all' || r.v === S.feedF);
     const F = [['all', '전체'], ['dine', '동석 인증'], ['none', '미인증']];
     const next = upcoming().filter(m => (m.members || []).includes(me()))[0];
-    return `${tabHead(`<span class="wm"><i>${I('fork-knife', 15, 'f')}</i>MATCHIN</span><span class="chip dark" style="margin-left:6px">유료 버전 시안</span>`, '')}
+    return `${tabHead(`<span class="wm"><i>${LOGO(16)}</i>MATCHIN</span><span class="chip dark" style="margin-left:6px">유료 버전 시안</span>`, '')}
     <div class="scroll">${S.notice ? `<div class="notice">${I('megaphone', 18, 'f')}<span>${esc(S.notice.text)}</span></div>` : ''}${myBan() ? `<div class="err" style="margin:4px 20px 10px">${I('warning-circle', 18, 'f')}이용이 정지된 상태예요 (${new Date(myBan().until).toLocaleDateString('ko-KR')}까지). 사유: ${esc(myBan().reason)}</div>` : ''}${next ? `<button type="button" class="alert" data-act="go" data-s="meet" data-id="${next.id}"><span class="ic">${I('calendar-check', 24, 'f')}</span><span style="flex:1;min-width:0"><b>${esc(next.title)}</b><span class="s"><span class="live"></span>${when(next.startAt)} · ${esc(ST(next.store).name)}</span></span><span style="color:#6B7684">${I('caret-right', 18)}</span></button>` : ''}
       <div class="trust"><span class="ico">${I('shield-check', 18, 'f')}</span><span><b>광고·협찬 없는</b> 솔직 후기만. 모임에서 같이 먹고 쓴 후기는 <b>동석 인증</b>으로 표시돼요.</span></div>
       <div class="filters" style="margin-top:10px">${F.map(([k, n]) => `<button type="button" class="${S.feedF === k ? 'on' : ''}" data-act="feedF" data-v="${k}">${n}</button>`).join('')}</div>
@@ -693,14 +695,28 @@ const screens = {
 };
 
 /* ---------- 지도 ---------- */
-let MAP = null, mapHost = null, PINS = null;
+let MAP = null, mapHost = null, PINS = null, ROADS = [];
+// 지도: 무료 베타는 OSM 타일, 유료 시안은 OSM 데이터를 미리 담아 그려요(외부 타일 없이도 표시)
+const RW = {r1:[7,'#FFC85C','#E8A93A'], r2:[6,'#FFFFFF','#D9D6CE'], r3:[5,'#FFFFFF','#D9D6CE'], r4:[4.2,'#FFFFFF','#DCD9D1'], r5:[2.6,'#FFFFFF',null], r6:[2,'#FFFFFF',null]};
+const AREAS = [['한 강',37.5165,126.9590,'w'],['노량진동',37.5100,126.9420,''],['흑석동',37.5060,126.9655,''],['상도동',37.4995,126.9435,''],['중앙대학교',37.5050,126.9572,'u'],['노들섬',37.5178,126.9586,'u']];
+function decodeGeo(){ const out = {}; GEO.split('\n').forEach(l => { const i = l.indexOf(':'); const k = l.slice(0, i); out[k] = l.slice(i + 1).split('|').map(s => { const a = s.split(',').map(Number); const p = []; let x = 0, y = 0; for (let j = 0; j < a.length; j += 2) { x += a[j]; y += a[j + 1]; p.push([(y + 3750000) / 1e5, (x + 12690000) / 1e5]); } return p; }); }); return out; }
+function styleRoads(){ const z = MAP.getZoom(), f = Math.pow(1.75, z - 15); ROADS.forEach(([k, l, casing]) => { const w = RW[k][0] * f; l.setStyle({ weight: casing ? w + 2 : w }); }); }
 function initMap(){
   mapHost = document.createElement('div'); mapHost.className = 'mapHost';
   document.getElementById('mapSlot').appendChild(mapHost);
-  MAP = L.map(mapHost, { zoomControl: false, minZoom: 13, maxZoom: 19 });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(MAP);
-  MAP.attributionControl.setPrefix(false);
+  MAP = L.map(mapHost, { zoomControl: false, minZoom: 14, maxZoom: 18, zoomSnap: .5, maxBounds: [[37.4925, 126.926], [37.5215, 126.978]], maxBoundsViscosity: .9, preferCanvas: true });
+  MAP.attributionControl.setPrefix(false); MAP.attributionControl.addAttribution('지도 데이터 © OpenStreetMap contributors');
+  const G = decodeGeo(), R = L.canvas({ padding: .5 });
+  const poly = (k, o) => (G[k] || []).forEach(p => L.polygon(p, Object.assign({ renderer: R, interactive: false, stroke: false, fillOpacity: 1 }, o)).addTo(MAP));
+  poly('w', { fillColor: '#B7DAF5' }); poly('i', { fillColor: '#DCEFD5' }); poly('u', { fillColor: '#EEE8DC' }); poly('g', { fillColor: '#D5EBCB' });
+  poly('b', { fillColor: '#E4E0D7', stroke: true, color: '#D3CEC3', weight: .6 });
+  (G.rt || []).forEach(p => L.polyline(p, { renderer: R, interactive: false, color: '#B7B3AA', weight: 1.5, dashArray: '4 4' }).addTo(MAP));
+  ['r6', 'r5', 'r4', 'r3', 'r2', 'r1'].forEach(k => { if (RW[k][2]) (G[k] || []).forEach(p => ROADS.push([k, L.polyline(p, { renderer: R, interactive: false, color: RW[k][2], weight: RW[k][0] + 2, lineCap: 'round', lineJoin: 'round' }).addTo(MAP), true])); });
+  ['r6', 'r5', 'r4', 'r3', 'r2', 'r1'].forEach(k => (G[k] || []).forEach(p => ROADS.push([k, L.polyline(p, { renderer: R, interactive: false, color: RW[k][1], weight: RW[k][0], lineCap: 'round', lineJoin: 'round' }).addTo(MAP), false])));
+  (G.ra || []).forEach(p => { L.polyline(p, { renderer: R, interactive: false, color: '#9A968D', weight: 3 }).addTo(MAP); L.polyline(p, { renderer: R, interactive: false, color: '#fff', weight: 1.5, dashArray: '6 6' }).addTo(MAP); });
+  AREAS.forEach(([n, la, lo, c]) => L.marker([la, lo], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="alab ${c}">${n}</div>`, iconSize: [0, 0] }) }).addTo(MAP));
   STATIONS.forEach(([n, la, lo, ln]) => L.marker([la, lo], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="stn">${ln.map(([t, c]) => `<i style="background:${c}">${t}</i>`).join('')}${n}</div>`, iconSize: [0, 0] }) }).addTo(MAP));
+  styleRoads(); MAP.on('zoomend', styleRoads);
   PINS = L.layerGroup().addTo(MAP); mapHome();
 }
 function mapHome(){ MAP && MAP.fitBounds(L.latLngBounds(STORES0.map(x => [x.lat, x.lng])), { paddingTopLeft: [20, 80], paddingBottomRight: [20, 150] }); }
