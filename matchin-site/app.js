@@ -1,8 +1,8 @@
-import { ICONS } from './vendor/icons.js?v=20261201';
-import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=20261201';
-import { makeBackend, monthKey } from './backend.js?v=20261201';
+import { ICONS } from './vendor/icons.js?v=20261201c';
+import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=20261201c';
+import { makeBackend, monthKey } from './backend.js?v=20261201c';
 import { toString as qrSvg } from './vendor/qrcode.js';
-import { searchPlaces, placesReady } from './places.js?v=20261201';
+import { searchPlaces, placesReady } from './places.js?v=20261201c';
 
 /* ---------- 기본 도구 ---------- */
 const $app = document.getElementById('app');
@@ -36,7 +36,7 @@ let B = null;
 const S = {
   authUser: null, me: null, ready: false, users: {}, reviews: [], meets: [], ratings: [], used: 0,
   tab: 'home', stack: [{ s: 'home' }], sheet: null, err: '', draft: null, form: {}, feedF: 'all', meetF: 'all', mapMode: 'score', mapSel: null,
-  auth: { mode: 'login', email: '', busy: false }, allReviews: [], allMeets: [], bans: [], reports: [], notice: null, adminF: 'open', msgs: {}, chatDraft: '', code: {}, qr: {}, storeQ: '', meetsLoaded: false
+  auth: { mode: 'login', email: '', busy: false }, allReviews: [], allMeets: [], bans: [], reports: [], notice: null, adminF: 'dash', adm: null, admPwOk: false, msgs: {}, chatDraft: '', code: {}, qr: {}, storeQ: '', meetsLoaded: false
 };
 const COMMS = [
   { id: 'heukseok', title: '흑석·상도 동네 미식', sub: '중앙대·흑석·상도 주민', icon: 'house', c: ['#FFF1EC', '#FF5B35'] },
@@ -44,8 +44,16 @@ const COMMS = [
   { id: 'gopchang', title: '곱창·내장 러버스', sub: '곱창 모임 공지·후기 공유', icon: 'pepper', c: ['#FDE0E6', '#D2335B'] }
 ];
 const POLICY_DATE = '2026-11-24';
+// GA4 이벤트 (개인 식별 정보는 보내지 않아요)
+const track = (name, params = {}) => { try { window.gtag && window.gtag('event', name, params); } catch (e) {} };
 const ADMIN_EMAILS = ['lovesick2154@gmail.com'];
 const isAdmin = () => !!(S.authUser && ADMIN_EMAILS.includes(S.authUser.email) && S.authUser.verified);
+// 관리자 화면: 별도 진입(비밀번호) + 관리자 Google 계정 둘 다 맞아야 열려요. 실제 데이터 권한은 firestore.rules가 이 계정에만 줘요.
+const ADMIN_SALT = 'c6aa9f3a0dd55bad', ADMIN_HASH = '50ce75b083815845a754d3c820906a1bb9b0a405515907094167736e0528cf85';
+const ADM_KEY = 'matchin-admin', ADM_TTL = 2 * 3600e3, ADM_FAIL = 'matchin-adm-fail';
+const sha256 = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const admOn = () => { try { const t = +sessionStorage.getItem(ADM_KEY); return !!t && Date.now() - t < ADM_TTL; } catch (e) { return false; } };
+const admLock = () => { try { const f = JSON.parse(localStorage.getItem(ADM_FAIL) || '{}'); return f.n >= 5 && Date.now() - f.t < 10 * 60e3 ? f.t + 10 * 60e3 : 0; } catch (e) { return 0; } };
 const myBan = () => { const b = S.bans.find(x => x.id === me()); return b && b.until > Date.now() ? b : null; };
 const banned = () => { const b = myBan(); if (b) { toast(`이용이 정지된 상태예요 (${new Date(b.until).toLocaleDateString('ko-KR')}까지)`, true); return true; } return false; };
 const REPORT_REASONS = ['광고·협찬 의심', '허위·조작 후기', '욕설·비방·혐오', '개인정보 노출', '노쇼·불쾌한 행동', '기타'];
@@ -96,6 +104,7 @@ const ciUrl = (id, code) => { const u = new URL(location.href); u.search = ''; u
 function ensureQr(id){ const code = S.code[id]; if (!code || S.qr[id] !== undefined) return; S.qr[id] = ''; qrSvg(ciUrl(id, code), { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#191F28', light: '#FFFFFF' } }).then(svg => { S.qr[id] = svg; render(); }).catch(() => { delete S.qr[id]; }); }
 (() => { const sp = new URLSearchParams(location.search), ref = sp.get('ref'); if (ref && /^[A-Za-z0-9_-]{1,30}$/.test(ref)) { try { if (!localStorage.getItem('matchin-ref')) localStorage.setItem('matchin-ref', ref); } catch (e) {} const u = new URL(location.href); u.searchParams.delete('ref'); history.replaceState(null, '', u.toString().replace('local=', 'local')); } })();
 (() => { const q = new URLSearchParams(location.search).get('ci'); if (q) { try { sessionStorage.setItem('matchin-ci', q); } catch (e) {} const u = new URL(location.href); u.searchParams.delete('ci'); history.replaceState(null, '', u.toString().replace('local=', 'local')); } })();
+(() => { const u = new URL(location.href); if (u.searchParams.has('admin')) { S.adm = 'gate'; u.searchParams.delete('admin'); history.replaceState(null, '', u.toString().replace('local=', 'local')); } let v = null; try { v = sessionStorage.getItem('matchin-adm-view'); } catch (e) {} if (admOn()) { S.admPwOk = true; if (v) S.adm = 'console'; } })();
 let ciBusy = false;
 function processCi(){
   if (ciBusy || !S.authUser || !S.me || !S.meetsLoaded) return;
@@ -124,7 +133,6 @@ const errBox = () => S.err ? `<div class="err">${I('warning-circle', 18, 'f')}${
 const cta = (inner, meta = '') => `<div class="cta">${meta ? `<div class="meta">${meta}</div>` : ''}${inner}</div>`;
 function tabbar(){
   const T = [['home', '홈', 'house'], ['stores', '지도', 'map-trifold'], ['meets', '모임', 'users-three'], ['chat', '채팅', 'chat-circle-dots'], ['me', '마이', 'user-circle']];
-  if (isAdmin()) { const n = S.reports.filter(r => r.status === 'open').length; T.push(['admin', n ? `운영 ${n}` : '운영', 'shield-check']); }
   return `<nav class="tabbar">${T.map(([k, n, i]) => `<button type="button" class="${S.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${I(i, 26, S.tab === k ? 'f' : 'r')}${n}</button>`).join('')}</nav>`;
 }
 const STARTXT = ['', '별로예요', '아쉬워요', '괜찮아요', '좋아요', '최고예요'];
@@ -250,7 +258,7 @@ const screens = {
       ${errBox()}
       <div class="box" style="margin-top:18px;font-size:13.5px;line-height:1.6;color:var(--g700)"><b style="color:var(--ink)">앱 안에서는 닉네임만 보여요.</b><br>Google 이름·사진·이메일은 다른 회원에게 공개되지 않고, 로그인 확인에만 쓰여요. 비밀번호를 만들 필요도 없어요.</div>
       <p class="hint" style="margin-top:22px">처음 한 번 닉네임만 정하면 끝이에요. 실명·전화번호는 받지 않아요. 만 14세 이상만 가입할 수 있어요.</p>
-      <p class="cap2" style="margin-top:14px"><a href="terms.html" target="_blank" rel="noopener" style="color:var(--g600)">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--g600);font-weight:700">개인정보 처리방침</a></p></div></div>`;
+      <p class="cap2" style="margin-top:14px"><a href="terms.html" target="_blank" rel="noopener" style="color:var(--g600)">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--g600);font-weight:700">개인정보 처리방침</a> · <button type="button" class="admin-entry" data-act="admOpen">관리자</button></p></div></div>`;
   },
   onboard(){
     const f = S.form; f.nickname ??= ''; f.status ??= ''; f.school ??= ''; f.area ??= ''; f.cats ??= []; f.pledge ??= false;
@@ -437,16 +445,31 @@ const screens = {
       <div class="pad"><div class="sec">내 후기 <small>${mine.length}</small></div></div>${mine.map(r => postCard(r)).join('') || '<p class="cap pad">아직 없어요</p>'}
       <div class="div"></div>
       <div class="pad" style="padding-bottom:20px"><div class="cap2" style="line-height:1.7">${B.mode === 'local' ? '체험 모드: 이 브라우저에만 저장돼요.' : `로그인: ${esc(S.authUser.email || 'Google 계정')}`}</div><button type="button" class="btn line" style="margin-top:12px" data-act="logout">로그아웃</button>
-        <div class="row" style="gap:14px;margin-top:18px;font-size:13px"><a href="terms.html" target="_blank" rel="noopener" style="color:var(--g600)">이용약관</a><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--g600);font-weight:700">개인정보 처리방침</a><span class="sp"></span><button type="button" class="toggle mute" data-act="go" data-s="withdraw">회원 탈퇴</button></div></div>
+        <div class="row" style="gap:14px;margin-top:18px;font-size:13px"><a href="terms.html" target="_blank" rel="noopener" style="color:var(--g600)">이용약관</a><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--g600);font-weight:700">개인정보 처리방침</a><span class="sp"></span><button type="button" class="toggle mute" data-act="go" data-s="withdraw">회원 탈퇴</button></div>
+        <div style="text-align:center;margin-top:22px"><button type="button" class="admin-entry" data-act="admOpen">${I('lock-simple', 12, 'f')} 관리자</button></div></div>
     </div>${tabbar()}`;
   },
+  adminGate(){
+    const lock = admLock(), au = S.authUser;
+    let step;
+    if (!S.admPwOk) step = `<label class="admlbl" for="adm-pw">관리자 비밀번호</label>
+      <input class="inp" id="adm-pw" type="password" autocomplete="current-password" placeholder="비밀번호" ${lock ? 'disabled' : ''}>
+      <button type="button" class="btn pri" data-act="admPw" style="margin-top:12px" ${lock ? 'disabled' : ''}>확인</button>
+      ${lock ? `<p class="admwarn">${I('lock-simple', 15, 'f')} 5번 틀려서 ${new Date(lock).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}까지 잠겼어요</p>` : ''}`;
+    else if (!au) step = `<p class="admok">${I('check-circle', 16, 'f')} 비밀번호 확인됨</p><p class="cap" style="margin:6px 0 14px">이제 관리자 Google 계정으로 로그인해 주세요.</p>
+      <button type="button" class="btn line" data-act="google" ${S.auth.busy ? 'disabled' : ''}>${S.auth.busy ? '잠시만요…' : 'Google 계정으로 로그인'}</button>`;
+    else step = `<p class="admwarn">${I('warning-circle', 15, 'f')} 지금 계정(${esc(au.email || '')})은 관리자 권한이 없어요.</p>
+      <button type="button" class="btn line" data-act="logout" style="margin-top:12px">로그아웃하고 다른 계정으로</button>`;
+    return `<div class="admtop"><button type="button" class="admx" data-act="admExit">${I('caret-left', 20)}앱으로</button><span class="sp"></span><b>MATCHIN Admin</b></div>
+      <div class="scroll admgate"><div class="admlock">${I('shield-check', 40, 'd')}</div><h2>관리자 전용</h2><p class="cap" style="margin:6px 0 24px;text-align:center">비밀번호와 관리자 Google 계정이 모두 맞아야 들어갈 수 있어요.</p>
+      ${step}${errBox()}<p class="hint" style="margin-top:28px">이 화면은 회원에게 보이지 않아요. 2시간 동안 아무 작업이 없거나 창을 닫으면 다시 잠겨요.</p></div>`;
+  },
   admin(){
-    if (!isAdmin()) return `${tabHead('<h1>운영</h1>')}<div class="scroll">${empty('lock-simple', '운영자만 볼 수 있어요', '')}</div>${tabbar()}`;
     const users = Object.values(S.users), F = S.adminF, now = Date.now();
     const open = S.reports.filter(r => r.status === 'open');
     const month = monthKey();
     const stat = [['회원', users.length], ['후기', S.allReviews.length], ['모임', S.allMeets.length], ['이번 달 모임', S.allMeets.filter(m => monthKey(m.startAt) === month).length]];
-    const tabs = [['open', `신고 ${open.length}`], ['hidden', '숨김'], ['users', '회원'], ['notice', '공지']];
+    const tabs = [['dash', '대시보드', 'chart-bar'], ['open', '신고', 'warning-circle', open.length], ['hidden', '숨김', 'lock-simple'], ['users', '회원', 'users'], ['notice', '공지·링크', 'megaphone']];
     const target = r => {
       if (r.type === 'review') { const v = S.allReviews.find(x => x.id === r.target); if (!v) return `<div class="cap2">삭제된 후기</div>`; const st = ST(v.st); return `<div class="atgt"><b>${esc(nick(v.uid))}</b>의 후기 · ${esc(st ? st.name : '')} ${stars(v.s, 11)}${v.hidden ? ' <span class="chip">숨김</span>' : ''}<div class="cap2" style="margin-top:3px">${esc(v.t || '(내용 없음)')}</div></div>`; }
       if (r.type === 'meet') { const m = S.allMeets.find(x => x.id === r.target); if (!m) return `<div class="cap2">삭제된 모임</div>`; return `<div class="atgt"><b>${esc(m.title)}</b> · 주최 ${esc(nick(m.host))}${m.status === 'hidden' ? ' <span class="chip">숨김</span>' : ''}<div class="cap2" style="margin-top:3px">${esc(m.intro && m.intro.must || '')}</div></div>`; }
@@ -461,6 +484,12 @@ const screens = {
         + hm.map(m => `<div class="acard"><div class="row"><span>모임 <b>${esc(m.title)}</b></span><span class="sp"></span><button type="button" class="toggle" data-act="aUnhideM" data-id="${esc(m.id)}">되돌리기</button></div><div class="cap2" style="margin-top:4px">주최 ${esc(nick(m.host))}${m.hiddenReason ? ` · 사유: ${esc(m.hiddenReason)}` : ''}</div></div>`).join('') || empty('lock-simple', '숨긴 항목이 없어요', ''); }
     const refs = {}; users.forEach(u => { const k = u.ref || 'direct'; refs[k] = (refs[k] || 0) + 1; });
     const refBox = `<div class="acard"><b>가입 경로</b> <span class="cap2">공유 링크별 가입자 수</span><div class="pills" style="margin-top:8px">${Object.entries(refs).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="chip">${esc(k === 'direct' ? '직접 접속' : k)} ${n}명</span>`).join('') || '<span class="cap2">아직 없어요</span>'}</div></div>`;
+    if (F === 'dash') { const d7 = now - 7 * 864e5;
+      const k = [['신규 가입(7일)', users.filter(u => (u.createdAt || 0) > d7).length], ['새 후기(7일)', S.allReviews.filter(r => (r.createdAt || r.at || 0) > d7).length], ['처리 대기 신고', open.length], ['정지 중', S.bans.filter(b => b.until > now).length]];
+      body = `<div class="admkpi">${k.map(([n, v]) => `<div><span>${n}</span><b>${v}</b></div>`).join('')}</div>`
+        + (open.length ? `<button type="button" class="acard admalert" data-act="adminF" data-v="open">${I('warning-circle', 18, 'f')}<b>처리할 신고 ${open.length}건</b><span class="sp"></span>${I('caret-right', 16)}</button>` : '')
+        + refBox
+        + `<div class="acard"><b>최근 후기</b>${S.allReviews.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5).map(v => `<div class="cap2" style="margin-top:8px"><b style="color:var(--ink)">${esc(nick(v.uid))}</b> · ${esc((ST(v.st) || {}).name || '')} ${stars(v.s, 10)}${v.hidden ? ' <span class="chip">숨김</span>' : ''}</div>`).join('') || '<div class="cap2" style="margin-top:6px">아직 없어요</div>'}</div>`; }
     if (F === 'users') body = refBox + users.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(u => { const b = S.bans.find(x => x.id === u.id && x.until > now); const n = S.allReviews.filter(r => r.uid === u.id).length;
       return `<div class="acard row" style="gap:10px">${av(u.id)}<div style="flex:1;min-width:0"><b>${esc(u.nickname)}</b> ${gb(gradeOf(u.id))}<div class="cap2">${esc(u.status || '-')} · 후기 ${n} · 신고받음 ${S.reports.filter(r => ownerOf(r) === u.id).length}${b ? ` · <b style="color:#D92D20">정지 ~${new Date(b.until).toLocaleDateString('ko-KR')}</b>` : ''}</div></div>${u.id === me() ? '<span class="cap2">나</span>' : b ? `<button type="button" class="toggle" data-act="aUnban" data-uid="${esc(u.id)}">정지 해제</button>` : `<button type="button" class="toggle mute" data-act="aBan" data-uid="${esc(u.id)}">7일 정지</button>`}</div>`; }).join('');
     if (F === 'notice') body = `<div class="pad"><p class="cap" style="margin:4px 0 10px">홈 화면 맨 위에 모든 회원에게 보여요. 비우고 저장하면 내려가요.</p><textarea id="a-notice" maxlength="200" placeholder="예: 12/9(화) 흑석시장 신입생 환영 모임 열려요!" style="min-height:80px">${esc(S.notice ? S.notice.text : '')}</textarea><button type="button" class="btn pri" data-act="aNotice" style="margin-top:12px">공지 저장</button>
@@ -468,11 +497,13 @@ const screens = {
       <p class="cap" style="margin:4px 0 10px">링크마다 이름을 붙여 뿌리면, 회원 탭 '가입 경로'에 몇 명이 가입했는지 나와요. 영문·숫자로 적어 주세요 (예: kakao_freshmen, insta, poster).</p>
       <div class="row" style="gap:8px"><input class="inp" id="a-ref" placeholder="kakao_freshmen" maxlength="30" style="flex:1"><button type="button" class="toggle" data-act="aRef">만들기</button></div>
       ${S.refLink ? `<div class="box" style="margin-top:10px;word-break:break-all;font-size:13px">${esc(S.refLink)}<div style="margin-top:8px"><button type="button" class="toggle" data-act="aRefCopy">복사</button></div></div>` : ''}</div>`;
-    return `${tabHead('<h1>운영</h1>', '<span class="chip dark">운영자</span>')}<div class="scroll">
-      <div class="stats" style="grid-template-columns:repeat(4,1fr)">${stat.map(([n, v]) => `<div><b>${v}</b><span>${n}</span></div>`).join('')}</div>
-      <div class="filters" style="margin-top:10px">${tabs.map(([k, n]) => `<button type="button" class="${F === k ? 'on' : ''}" data-act="adminF" data-v="${k}">${n}</button>`).join('')}</div>
+    const title = (tabs.find(t => t[0] === F) || tabs[0])[1];
+    return `<div class="admtop"><b>MATCHIN Admin</b><span class="sp"></span><button type="button" class="admx" data-act="admLogout">잠그기</button><button type="button" class="admx" data-act="admExit">앱으로${I('caret-right', 18)}</button></div>
+      <div class="scroll admbody"><h1 class="admh">${title}<small>${esc(S.authUser.email || '')}</small></h1>
+      ${F === 'dash' ? `<div class="stats" style="grid-template-columns:repeat(4,1fr);margin:0 16px">${stat.map(([n, v]) => `<div><b>${v}</b><span>${n}</span></div>`).join('')}</div>` : ''}
       <div style="padding:0 16px">${body}</div>${errBox()}
-      <p class="hint pad" style="margin-top:16px">운영 권한은 서버 보안 규칙에서 이 계정만 허용돼요. 숨김은 삭제가 아니라 되돌릴 수 있어요.</p></div>${tabbar()}`;
+      <p class="hint pad" style="margin-top:16px">운영 권한은 서버 보안 규칙에서 관리자 계정에만 허용돼요. 숨김은 삭제가 아니라 되돌릴 수 있어요.</p></div>
+      <nav class="tabbar admnav">${tabs.map(([k, n, i, c]) => `<button type="button" class="${F === k ? 'on' : ''}" data-act="adminF" data-v="${k}">${I(i, 24, F === k ? 'f' : 'r')}${n}${c ? `<span class="badge">${c}</span>` : ''}</button>`).join('')}</nav>`;
   },
   withdraw(){
     const mine = S.reviews.filter(r => r.uid === me()).length, hosting = upcoming().filter(m => m.host === me() && m.status !== 'cancelled').length;
@@ -597,6 +628,7 @@ const A = {
     const data = { nickname: n, status: f.status, school: (f.school || '').trim().slice(0, 20), area: f.area, cats: f.cats, pledge: true };
     if (isNew) { let ref = 'direct'; try { ref = localStorage.getItem('matchin-ref') || 'direct'; } catch (e) {} data.ref = ref; }
     if (isNew) data.consents = { age14: true, terms: POLICY_DATE, privacy: POLICY_DATE, overseas: POLICY_DATE, at: Date.now() };
+    if (isNew) track('sign_up', { method: 'google', ref: data.ref || 'direct' });
     run(() => B.saveProfile(me(), data).then(() => { S.form = {}; S.stack = [{ s: 'home' }]; S.tab = 'home'; }), isNew ? '가입 완료! 환영해요' : '저장했어요'); },
   editProfile: () => { const u = S.me || {}; S.form = { nickname: u.nickname, status: u.status, school: u.school, area: u.area, cats: (u.cats || []).slice(), pledge: true }; go({ s: 'onboard' }); },
   logout: () => B.logout(),
@@ -615,6 +647,7 @@ const A = {
   join: d => { S.err = ''; S.sheet = { type: 'join', id: d.id }; render(); },
   closeSheet: () => { S.sheet = null; S.err = ''; render(); },
   confirmJoin: () => { if (banned()) return; const id = S.sheet.id, m = M(id); if (S.used >= MONTHLY_FREE) { S.err = `이번 달 무료 참여 ${MONTHLY_FREE}회를 모두 썼어요.`; return render(); } if ((m.members || []).length >= m.cap) { S.err = '마감됐어요.'; return render(); }
+    track('meet_join', { used_this_month: S.used + 1 });
     run(async () => { await B.joinMeet(id, me(), S.used); S.sheet = null; await B.sendMessage(`meets/${id}/messages`, { uid: me(), t: '참여했어요! 반가워요 🙌' }); }, '참여 완료 · 대화방이 열렸어요'); },
   leave: d => run(() => B.leaveMeet(d.id, me()), '참여를 취소했어요'),
   cancelMeet: d => { if (!window.confirm || window.confirm('모임을 취소할까요?')) run(() => B.cancelMeet(d.id), '모임을 취소했어요'); },
@@ -626,7 +659,7 @@ const A = {
   finishRate: d => { const R = S.form.rate || {}; const ids = Object.keys(R); if (!ids.length) { S.err = '별점을 하나 이상 골라 주세요.'; return render(); } run(async () => { for (const u of ids) await B.rate(d.id, me(), u, R[u]); S.form = {}; back(); }, '신뢰 별점을 보냈어요'); },
   ccap: d => { S.form.cap = +d.v; render(); },
   cstore: d => { S.form.store = d.v; S.storeQ = ''; S.placeRes = []; render(); },
-  pickPlace: d => { const p = (S.placeRes || [])[+d.i]; if (!p) return; const same = sameStore(p); if (same) return A[d.for]({ v: same.id }); setPlaces([p]); B.savePlace(p, me()).catch(e => { console.warn(e); toast(errText(e), true); }); A[d.for]({ v: p.id }); },
+  pickPlace: d => { const p = (S.placeRes || [])[+d.i]; if (!p) return; track('place_pick', { category: p.cat }); const same = sameStore(p); if (same) return A[d.for]({ v: same.id }); setPlaces([p]); B.savePlace(p, me()).catch(e => { console.warn(e); toast(errText(e), true); }); A[d.for]({ v: p.id }); },
   photoDel: () => { S.draft.photo = ''; S.draft.thumb = ''; render(); },
   crsv: d => { S.form.rsv = d.v; render(); },
   ctag: d => { const t = S.form.tags, i = t.indexOf(d.v); if (i >= 0) t.splice(i, 1); else t.push(d.v); render(); },
@@ -641,6 +674,7 @@ const A = {
     if (f.must.trim().length < 20) { S.err = '꼭 먹을 메뉴와 이유를 20자 이상 적어 주세요.'; return render(); }
     if (!f.pledge) { S.err = '서약에 체크해 주세요.'; return render(); }
     const code = String(Math.floor(1000 + Math.random() * 9000));
+    track('meet_create', { tags: (f.tags || []).join(',') || 'none', cap: f.cap });
     run(async () => { const id = await B.createMeet({ host: me(), store: f.store, title: f.title.trim(), startAt: t, cap: f.cap, rsvBy: f.rsv, tags: f.tags, intro: { recent: f.recent.trim(), fav: f.fav.trim(), must: f.must.trim() }, members: [me()], checkedIn: [], status: 'open' }, code); S.code[id] = code; S.form = {}; S.tab = 'meets'; S.stack = [{ s: 'meets' }, { s: 'meet', id }]; }, '모임을 열었어요');
   },
   reportOpen: d => { S.err = ''; S.sheet = { type: 'report', target: d.id, kind: d.type, reason: '' }; render(); },
@@ -649,14 +683,22 @@ const A = {
   resendVerify: () => run(() => B.resendVerify(), '인증 메일을 다시 보냈어요'),
   checkVerify: () => run(async () => { const ok = await B.reloadUser(); if (ok) { S.authUser = { ...S.authUser, verified: true }; } else throw { code: 'not-verified' }; }, '이메일 인증 완료'),
   withdraw: () => { const t = val('wd-confirm').trim(); if (t !== '탈퇴') { S.err = "확인란에 '탈퇴'라고 적어 주세요."; return render(); } run(async () => { await B.deleteAccount(me()); S.form = {}; }, '탈퇴했어요. 그동안 고마웠어요'); },
-  adminF: d => { S.adminF = d.v; render(); },
+  adminF: d => { S.adminF = d.v; render(true); },
+  admOpen: () => { S.err = ''; S.adm = admOn() ? 'console' : 'gate'; render(true); },
+  admExit: () => { try { sessionStorage.removeItem('matchin-adm-view'); } catch (e) {} S.err = ''; S.adm = null; S.tab = 'me'; S.stack = [{ s: S.authUser ? 'me' : 'home' }]; render(true); },
+  admLogout: () => { try { sessionStorage.removeItem(ADM_KEY); sessionStorage.removeItem('matchin-adm-view'); } catch (e) {} S.admPwOk = false; S.adm = 'gate'; render(true); },
+  admPw: async () => { if (admLock()) return render(); const v = val('adm-pw'); if (!v) return;
+    const ok = (await sha256(ADMIN_SALT + v)) === ADMIN_HASH; let f = {}; try { f = JSON.parse(localStorage.getItem(ADM_FAIL) || '{}'); } catch (e) {}
+    if (ok) { try { localStorage.removeItem(ADM_FAIL); } catch (e) {} S.admPwOk = true; S.err = ''; }
+    else { f = { n: (Date.now() - (f.t || 0) < 10 * 60e3 ? f.n || 0 : 0) + 1, t: Date.now() }; try { localStorage.setItem(ADM_FAIL, JSON.stringify(f)); } catch (e) {} S.err = f.n >= 5 ? '' : `비밀번호가 맞지 않아요 (${f.n}/5)`; }
+    render(); },
   aHide: d => { const r = S.reports.find(x => x.id === d.rep); if (!r) return; run(async () => { if (r.type === 'review') await B.hideReview(r.target, true, r.reason); else await B.setMeetStatus(r.target, 'hidden', r.reason); await B.setReport(r.id, 'done'); }, '숨기고 처리했어요'); },
   aReject: d => run(() => B.setReport(d.rep, 'rejected'), '기각했어요'),
   aBan: d => { if (!d.uid) { S.err = '작성자를 찾을 수 없어요.'; return render(); } if (d.uid === me()) return; const r = d.rep ? S.reports.find(x => x.id === d.rep) : null; run(async () => { await B.ban(d.uid, 7, r ? r.reason : '운영 정책 위반', me()); if (r) { if (r.type === 'review') await B.hideReview(r.target, true, r.reason); else await B.setMeetStatus(r.target, 'hidden', r.reason); await B.setReport(r.id, 'done'); } }, '7일 정지했어요'); },
   aUnban: d => run(() => B.unban(d.uid), '정지를 해제했어요'),
   aUnhideR: d => run(() => B.hideReview(d.id, false, ''), '되돌렸어요'),
   aUnhideM: d => run(() => B.setMeetStatus(d.id, 'open', ''), '되돌렸어요'),
-  aRef: () => { const v = val('a-ref').trim(); if (!/^[A-Za-z0-9_-]{1,30}$/.test(v)) { S.err = '영문·숫자·_·- 로 30자 안에서 적어 주세요.'; return render(); } S.err = ''; const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('ref', v); S.refLink = u.toString(); render(); },
+  aRef: () => { const v = val('a-ref').trim(); if (!/^[A-Za-z0-9_-]{1,30}$/.test(v)) { S.err = '영문·숫자·_·- 로 30자 안에서 적어 주세요.'; return render(); } S.err = ''; const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('ref', v); u.searchParams.set('utm_source', v); u.searchParams.set('utm_medium', 'share'); u.searchParams.set('utm_campaign', 'beta'); S.refLink = u.toString(); render(); },
   aRefCopy: () => { (navigator.clipboard ? navigator.clipboard.writeText(S.refLink) : Promise.reject()).then(() => toast('링크를 복사했어요')).catch(() => toast('길게 눌러 직접 복사해 주세요', true)); },
   aNotice: () => run(() => B.setNotice(val('a-notice').trim().slice(0, 200), me()), '공지를 저장했어요'),
   rsvOpen: d => { S.sheet = { type: 'rsv', id: d.id }; render(); },
@@ -670,6 +712,7 @@ async function saveDraft(dine){
   const r = { uid: me(), st: d.st, s: d.s, v: dine ? 'dine' : 'none', meet: dine ? d.meet : null, crit: { ...d.crit }, kw: [...d.kw], menu: { ...d.menu }, visit: Object.fromEntries(Object.entries(d.visit).filter(([, v]) => v)), revisit: d.revisit, t: (d.t || '').trim().slice(0, 500), photo: d.photo || '' };
   const existing = S.reviews.find(x => x.uid === me() && x.st === d.st);
   if (!dine && existing && existing.v === 'dine') { S.err = '이 매장에는 이미 동석 인증 후기가 있어요. 일반 후기로 덮어쓸 수 없어요.'; return render(); }
+  track('review_post', { verified: r.v, has_photo: r.photo ? 'yes' : 'no', store_type: d.st.startsWith('k') ? 'searched' : 'featured' });
   await run(async () => { await B.saveReview(r); const pl = PLACES[d.st]; if (d.thumb && pl && !pl.thumb) await B.setPlaceThumb(d.st, d.thumb, me()).catch(e => console.warn('thumb', e)); S.draft = null; if (dine) { if (cur().s === 'dineReview') S.stack.pop(); } else { S.tab = 'home'; S.stack = [{ s: 'home' }]; } }, existing ? '후기를 고쳤어요' : '후기를 올렸어요');
 }
 function sendMsg(t){ t = (t || '').trim().slice(0, 500); if (!t || banned()) return; const r = roomsOf().find(x => x.id === cur().id); if (!r) return; S.chatDraft = ''; B.sendMessage(r.path, { uid: me(), t }).catch(e => { S.err = errText(e); toast(S.err); }); }
@@ -687,6 +730,18 @@ function render(resetScroll){
   const focusId = document.activeElement && document.activeElement.id, selStart = focusId && document.activeElement.selectionStart;
   let c = cur();
   if (!S.ready) { $app.innerHTML = `<div class="emptyst" style="height:100%">${I('fork-knife', 40, 'd')}<b>불러오는 중…</b></div>`; return; }
+  document.body.classList.toggle('adm', !!S.adm);
+  if (S.adm) {
+    if (S.adm === 'gate' && S.admPwOk && isAdmin()) { try { sessionStorage.setItem(ADM_KEY, String(Date.now())); } catch (e) {} S.adm = 'console'; }
+    const ok = S.adm === 'console' && admOn() && isAdmin();
+    if (S.adm === 'console' && !ok) S.adm = 'gate';
+    const k2 = 'adm:' + S.adm + ':' + S.adminF; if (k2 !== lastKey) { resetScroll = true; lastKey = k2; }
+    try { if (ok) sessionStorage.setItem('matchin-adm-view', '1'); } catch (e) {}
+    $app.innerHTML = ok ? screens.admin() : screens.adminGate();
+    if (toastEl) $app.appendChild(toastEl);
+    const ns2 = $app.querySelector('.scroll'); if (ns2 && !resetScroll) ns2.scrollTop = y;
+    return;
+  }
   if (!S.authUser) c = { s: 'login' };
   else if (!S.me && c.s !== 'onboard') c = { s: 'onboard' };
   const key = c.s + ':' + (c.id || ''); if (key !== lastKey) { resetScroll = true; lastKey = key; }
@@ -724,13 +779,13 @@ $app.addEventListener('change', async e => {
   const f = e.target.files[0]; if (!/^image\//.test(f.type)) return toast('사진 파일만 올릴 수 있어요', true);
   try { S.draft.photo = await resizeImage(f, 900, .72); S.draft.thumb = await resizeImage(f, 280, .7); if (S.draft.photo.length > 215000) S.draft.photo = await resizeImage(f, 700, .6); render(); } catch (x) { toast('사진을 읽지 못했어요', true); }
 });
-$app.addEventListener('keydown', e => { if (e.target.id === 'chat-in' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendMsg(e.target.value); } if (e.target.id === 'menu-new' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); A.menuAdd(); } });
+$app.addEventListener('keydown', e => { if (e.target.id === 'adm-pw' && e.key === 'Enter') { e.preventDefault(); A.admPw(); } if (e.target.id === 'chat-in' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendMsg(e.target.value); } if (e.target.id === 'menu-new' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); A.menuAdd(); } });
 const _errText = errText;
 
 /* ---------- 시작 ---------- */
 let unsubs = [];
 (async () => {
-  try { B = await makeBackend(); } catch (e) { $app.innerHTML = `<div class="emptyst" style="height:100%">${I('warning-circle', 40, 'd')}<b>서버에 연결하지 못했어요</b><span>firebase-config.js 설정을 확인해 주세요.</span></div>`; console.error(e); return; }
+  try { B = await makeBackend(); const ck = B.checkin; B.checkin = async (...a) => { const r = await ck(...a); track('checkin'); return r; }; } catch (e) { $app.innerHTML = `<div class="emptyst" style="height:100%">${I('warning-circle', 40, 'd')}<b>서버에 연결하지 못했어요</b><span>firebase-config.js 설정을 확인해 주세요.</span></div>`; console.error(e); return; }
   if (B.mode === 'local') document.body.classList.add('local');
   B.onAuth(u => {
     unsubs.forEach(f => f && f()); unsubs = []; S.authUser = u; S.me = null; S.ready = !u;

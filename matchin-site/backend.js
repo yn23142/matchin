@@ -1,5 +1,5 @@
 // 데이터 저장소: Firebase(실서비스) 또는 이 브라우저 안의 체험 모드(localStorage)
-import { firebaseConfig } from './firebase-config.js?v=20261201';
+import { firebaseConfig } from './firebase-config.js?v=20261201c';
 
 export const monthKey = (t = Date.now()) => { const d = new Date(t); return d.getUTCFullYear() * 100 + (d.getUTCMonth() + 1); };
 
