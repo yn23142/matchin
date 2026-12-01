@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MATCHIN 유료 버전 · 앱 플로우</title>
+<style>
+@font-face{font-family:P;src:url(fonts/PretendardVariable.woff2) format('woff2-variations');font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;background:#F3F3F1;color:#1E1E1E;font-family:P,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;letter-spacing:-.02em;line-height:1.5}
+.w{max-width:1180px;margin:0 auto;padding:48px 28px 80px}
+.top{display:flex;align-items:center;gap:12px}
+.logo{width:34px;height:34px;border-radius:10px;background:#FF5B35;color:#fff;display:grid;place-items:center;font-weight:900}
+.top b{font-size:20px;font-weight:850}
+.top .sp{flex:1}
+.btn{background:#FF5B35;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:12px 22px;font-size:15px}
+h1{font-size:44px;line-height:1.2;margin:40px 0 10px;font-weight:850}
+.lead{font-size:18px;color:#555;margin:0 0 8px;max-width:760px}
+h2{font-size:26px;margin:56px 0 6px;font-weight:850}
+h2 small{font-size:15px;color:#E2431B;font-weight:700;display:block;margin-bottom:4px}
+.sub{color:#6B6B6B;margin:0 0 20px}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:0;align-items:stretch}
+.st{position:relative;background:#fff;border-radius:20px;padding:18px 16px;margin-right:26px;box-shadow:0 8px 30px -18px rgba(0,0,0,.25)}
+.st:not(:last-child)::after{content:'→';position:absolute;right:-22px;top:50%;transform:translateY(-50%);color:#FF5B35;font-weight:900;font-size:18px}
+.st .n{font-size:13px;font-weight:800;color:#E2431B}
+.st b{display:block;font-size:17px;margin:4px 0 6px}
+.st p{margin:0;font-size:14px;color:#555}
+.st.free{background:#EAF7F0}.st.free .n{color:#0B8A55}
+.st.pay{background:#1E1E1E;color:#fff}.st.pay p{color:#CFCFCF}.st.pay .n{color:#FF9A7E}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:#fff;border-radius:22px;padding:24px 26px;box-shadow:0 8px 30px -18px rgba(0,0,0,.25)}
+.card h3{margin:0 0 10px;font-size:19px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:11px 8px;border-top:1px solid #EEE;text-align:left;vertical-align:top}
+th{border-top:0;color:#6B6B6B;font-size:13px;font-weight:700}
+td.r{text-align:right;white-space:nowrap;font-weight:700}
+.tag{display:inline-block;background:#FFE9E1;color:#C93A16;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700}
+.tag.g{background:#E3F5EC;color:#0B8A55}
+.bar{display:flex;height:60px;border-radius:14px;overflow:hidden;margin:12px 0 8px}
+.bar div{display:flex;flex-direction:column;justify-content:center;padding:0 14px;color:#fff}
+.bar b{font-size:16px}.bar span{font-size:12.5px;opacity:.9}
+.shots{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.shot img{width:100%;border-radius:22px;border:6px solid #1E1E1E;display:block;background:#fff}
+.shot b{display:block;font-size:14px;margin-top:8px}
+.shot span{font-size:12.5px;color:#6B6B6B}
+ul{margin:0;padding-left:18px}li{margin:4px 0}
+.note{background:#FFF8E6;color:#7A5200;border-radius:14px;padding:14px 18px;font-size:14px;margin-top:22px}
+@media (max-width:900px){.flow{grid-template-columns:1fr}.st{margin:0 0 22px}.st:not(:last-child)::after{content:'↓';right:auto;left:50%;top:auto;bottom:-22px;transform:translateX(-50%)}.row2{grid-template-columns:1fr}.shots{grid-template-columns:repeat(2,1fr)}h1{font-size:32px}}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top"><span class="logo">M</span><b>MATCHIN</b><span class="tag" style="margin-left:6px">유료 버전 시안</span><span class="sp"></span><a class="btn" href="index.html">유료 버전 써 보기</a></div>
+
+  <h1>후기는 무료로 지키고,<br>같이 먹는 경험에만 값을 받는다</h1>
+  <p class="lead">지금 운영 중인 무료 베타(월 4회 무료 모임)는 그대로 두고, 회원권 결제를 붙였을 때의 화면 흐름을 만든 시안이에요. 결제는 실제로 일어나지 않아요.</p>
+
+  <h2><small>01 사용자 플로우</small>가입부터 재결제까지</h2>
+  <p class="sub">초록 = 무료, 검정 = 결제 지점</p>
+  <div class="flow">
+    <div class="st free"><span class="n">STEP 1 · 무료</span><b>간편 가입 · 후기</b><p>Google 로그인, 닉네임. 후기 읽기·쓰기, 커뮤니티는 끝까지 무료</p></div>
+    <div class="st free"><span class="n">STEP 2 · 무료</span><b>첫 모임 무료</b><p>결제 없이 1번 참여해 보고 체크인·동석 후기를 경험</p></div>
+    <div class="st pay"><span class="n">STEP 3 · 결제</span><b>회원권 고르기</b><p>월 10,900원(4회) · 1회권 3,900원 · 캠퍼스 제휴 코드</p></div>
+    <div class="st"><span class="n">STEP 4</span><b>참여 · 체크인</b><p>1회 차감 → 대화방 → 현장 QR 체크인 → 동석 후기 ×1.5</p></div>
+    <div class="st"><span class="n">STEP 5</span><b>재참여 · 정산</b><p>다음 달 자동 결제, 주최자는 체크인 1명당 2,000원</p></div>
+  </div>
+
+  <h2><small>02 상품</small>멘토링 질문에 대한 답</h2>
+  <div class="row2">
+    <div class="card"><h3>회원권 3종</h3>
+      <table><tr><th>상품</th><th>대상</th><th style="text-align:right">가격</th></tr>
+        <tr><td><b>월 회원권</b> <span class="tag">기본</span><br><span style="color:#6B6B6B;font-size:13.5px">매달 모임 4번 · 자동 결제 · 언제든 해지</span></td><td>자주 오는 사람</td><td class="r">10,900원/월</td></tr>
+        <tr><td><b>1회권</b><br><span style="color:#6B6B6B;font-size:13.5px">단건 결제 · 30일 안에 사용</span></td><td>“한두 번만” 쓰려는 7/10명</td><td class="r">3,900원</td></tr>
+        <tr><td><b>캠퍼스 제휴</b> <span class="tag g">B2B</span><br><span style="color:#6B6B6B;font-size:13.5px">학생회·동아리 코드, 학기 단위</span></td><td>신입생·복학생</td><td class="r">학교 부담</td></tr>
+      </table>
+    </div>
+    <div class="card"><h3>받은 질문 → 시안에 넣은 것</h3>
+      <table>
+        <tr><td><b>“월 10,900원·4회가 대학생에게 맞나?”</b></td><td>1회권(3,900원)을 같이 둬서 부담 낮춤 + 첫 모임 무료</td></tr>
+        <tr><td><b>“초대제는 학교·동아리 단위가 맞다”</b></td><td>캠퍼스 제휴 코드 → 학생회가 학기 결제</td></tr>
+        <tr><td><b>“수익 구조가 약하다, B2B도”</b></td><td>B2C 회원권 + B2B 학기 제휴, 매장 돈은 0원 유지</td></tr>
+        <tr><td><b>“무엇을 보면 수요가 있다고 할까?”</b></td><td>아래 03의 지표 기준선</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h2><small>03 판단 기준</small>파일럿에서 볼 숫자 (목표는 가설)</h2>
+  <div class="row2">
+    <div class="card"><h3>퍼널</h3>
+      <table><tr><th>단계</th><th>지표</th><th style="text-align:right">목표(가설)</th></tr>
+        <tr><td>첫 모임 무료 → 결제</td><td>회원권 전환율</td><td class="r">20% 이상</td></tr>
+        <tr><td>1회권 → 월 회원권</td><td>업그레이드율</td><td class="r">30% 이상</td></tr>
+        <tr><td>월 회원권 2개월 차</td><td>재결제율</td><td class="r">60% 이상</td></tr>
+        <tr><td>모임 참여자</td><td>체크인율(노쇼 반대)</td><td class="r">85% 이상</td></tr>
+      </table>
+      <p style="font-size:13px;color:#6B6B6B;margin:10px 0 0">무료 베타(GA4)에서 이미 재고 있는 ‘월 4회를 다 쓰는 사람 비율’이 이 목표의 출발점이에요.</p>
+    </div>
+    <div class="card"><h3>돈의 흐름 (월 회원권 1회 = 2,725원)</h3>
+      <div class="bar"><div style="flex:2000;background:#0FA97A"><b>2,000원</b><span>주최자 정산</span></div><div style="flex:725;background:#4E5968"><b>725원</b><span>운영</span></div></div>
+      <ul style="font-size:14.5px">
+        <li>결제 수수료(약 3.4%+VAT)는 운영 몫에서 부담</li>
+        <li>매장에서 받는 돈 0원 → 순위·후기에 광고가 없음</li>
+        <li>노쇼 인원은 정산 안 됨 → 주최자가 QR 체크인을 챙김</li>
+        <li>24시간 전 취소는 1회 복원, 주최자 취소는 전원 복원</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2><small>04 화면</small>프로토타입 주요 화면</h2>
+  <p class="sub">오른쪽 위 버튼으로 실제로 써 볼 수 있어요. 무료 베타와 분리된 데모 데이터로 돌아가요. 결제도 데모예요.</p>
+  <div class="shots">
+    <div class="shot"><img src="img/flow/meets.jpg" alt="모임 탭"><b>① 모임 탭</b><span>회원권 카드 · 첫 모임 무료</span></div>
+    <div class="shot"><img src="img/flow/trial.jpg" alt="첫 모임 무료 참여"><b>② 첫 모임 무료</b><span>결제 없이 한 번</span></div>
+    <div class="shot"><img src="img/flow/nopass.jpg" alt="회원권 없음"><b>③ 회원권 0회</b><span>“회원권 받고 참여하기”</span></div>
+    <div class="shot"><img src="img/flow/plans.jpg" alt="회원권 선택"><b>④ 회원권 고르기</b><span>월 · 1회권 · 캠퍼스</span></div>
+    <div class="shot"><img src="img/flow/checkout.jpg" alt="결제"><b>⑤ 결제</b><span>간편결제 · 규정 동의</span></div>
+    <div class="shot"><img src="img/flow/paid.jpg" alt="결제 완료"><b>⑥ 완료 → 참여 확정</b><span>보던 모임으로 바로</span></div>
+    <div class="shot"><img src="img/flow/joinpass.jpg" alt="회원권 사용"><b>⑦ 1회 사용</b><span>4회 → 3회</span></div>
+    <div class="shot"><img src="img/flow/me.jpg" alt="마이"><b>⑧ 마이</b><span>회원권 · 주최 정산</span></div>
+    <div class="shot"><img src="img/flow/membership.jpg" alt="회원권 관리"><b>⑨ 회원권 관리</b><span>내역 · 해지 예약</span></div>
+    <div class="shot"><img src="img/flow/payout.jpg" alt="주최 정산"><b>⑩ 주최 정산</b><span>체크인 1명당 2,000원</span></div>
+    <div class="shot"><img src="img/flow/campus.jpg" alt="캠퍼스 제휴"><b>⑪ 캠퍼스 제휴</b><span>학생회 코드 입력</span></div>
+  </div>
+
+  <div class="note">가격·정산액·목표치는 설계값이고, 무료 베타 지표로 검증할 가설이에요. 결제 화면은 흐름을 보여 주는 시안이라 카드 정보를 받지 않고 실제 결제도 일어나지 않아요. 실제로 붙일 때는 토스페이먼츠·포트원 같은 PG의 정기결제를 쓰고, 통신판매업 신고와 환불 규정 고지가 필요해요.</div>
+</div>
+</body>
+</html>
