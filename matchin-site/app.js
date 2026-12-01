@@ -1,8 +1,8 @@
-import { ICONS } from './vendor/icons.js';
-import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js';
-import { makeBackend, monthKey } from './backend.js';
+import { ICONS } from './vendor/icons.js?v=20261201';
+import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=20261201';
+import { makeBackend, monthKey } from './backend.js?v=20261201';
 import { toString as qrSvg } from './vendor/qrcode.js';
-import { searchPlaces, placesReady } from './places.js';
+import { searchPlaces, placesReady } from './places.js?v=20261201';
 
 /* ---------- 기본 도구 ---------- */
 const $app = document.getElementById('app');
@@ -94,6 +94,7 @@ const roomsOf = () => COMMS.map(c => ({ ...c, type: 'comm', path: `communities/$
 /* ---------- QR 체크인 ---------- */
 const ciUrl = (id, code) => { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('ci', `${id}.${code}`); if (B && B.mode === 'local') u.searchParams.set('local', ''); return u.toString().replace('local=', 'local'); };
 function ensureQr(id){ const code = S.code[id]; if (!code || S.qr[id] !== undefined) return; S.qr[id] = ''; qrSvg(ciUrl(id, code), { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#191F28', light: '#FFFFFF' } }).then(svg => { S.qr[id] = svg; render(); }).catch(() => { delete S.qr[id]; }); }
+(() => { const sp = new URLSearchParams(location.search), ref = sp.get('ref'); if (ref && /^[A-Za-z0-9_-]{1,30}$/.test(ref)) { try { if (!localStorage.getItem('matchin-ref')) localStorage.setItem('matchin-ref', ref); } catch (e) {} const u = new URL(location.href); u.searchParams.delete('ref'); history.replaceState(null, '', u.toString().replace('local=', 'local')); } })();
 (() => { const q = new URLSearchParams(location.search).get('ci'); if (q) { try { sessionStorage.setItem('matchin-ci', q); } catch (e) {} const u = new URL(location.href); u.searchParams.delete('ci'); history.replaceState(null, '', u.toString().replace('local=', 'local')); } })();
 let ciBusy = false;
 function processCi(){
@@ -458,9 +459,15 @@ const screens = {
     if (F === 'hidden') { const hr = S.allReviews.filter(r => r.hidden), hm = S.allMeets.filter(m => m.status === 'hidden');
       body = hr.map(v => `<div class="acard"><div class="row"><span><b>${esc(nick(v.uid))}</b>의 후기 · ${esc((ST(v.st) || {}).name || '')}</span><span class="sp"></span><button type="button" class="toggle" data-act="aUnhideR" data-id="${esc(v.id)}">되돌리기</button></div><div class="cap2" style="margin-top:4px">${esc(v.t || '')}${v.hiddenReason ? ` · 사유: ${esc(v.hiddenReason)}` : ''}</div></div>`).join('')
         + hm.map(m => `<div class="acard"><div class="row"><span>모임 <b>${esc(m.title)}</b></span><span class="sp"></span><button type="button" class="toggle" data-act="aUnhideM" data-id="${esc(m.id)}">되돌리기</button></div><div class="cap2" style="margin-top:4px">주최 ${esc(nick(m.host))}${m.hiddenReason ? ` · 사유: ${esc(m.hiddenReason)}` : ''}</div></div>`).join('') || empty('lock-simple', '숨긴 항목이 없어요', ''); }
-    if (F === 'users') body = users.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(u => { const b = S.bans.find(x => x.id === u.id && x.until > now); const n = S.allReviews.filter(r => r.uid === u.id).length;
+    const refs = {}; users.forEach(u => { const k = u.ref || 'direct'; refs[k] = (refs[k] || 0) + 1; });
+    const refBox = `<div class="acard"><b>가입 경로</b> <span class="cap2">공유 링크별 가입자 수</span><div class="pills" style="margin-top:8px">${Object.entries(refs).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span class="chip">${esc(k === 'direct' ? '직접 접속' : k)} ${n}명</span>`).join('') || '<span class="cap2">아직 없어요</span>'}</div></div>`;
+    if (F === 'users') body = refBox + users.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(u => { const b = S.bans.find(x => x.id === u.id && x.until > now); const n = S.allReviews.filter(r => r.uid === u.id).length;
       return `<div class="acard row" style="gap:10px">${av(u.id)}<div style="flex:1;min-width:0"><b>${esc(u.nickname)}</b> ${gb(gradeOf(u.id))}<div class="cap2">${esc(u.status || '-')} · 후기 ${n} · 신고받음 ${S.reports.filter(r => ownerOf(r) === u.id).length}${b ? ` · <b style="color:#D92D20">정지 ~${new Date(b.until).toLocaleDateString('ko-KR')}</b>` : ''}</div></div>${u.id === me() ? '<span class="cap2">나</span>' : b ? `<button type="button" class="toggle" data-act="aUnban" data-uid="${esc(u.id)}">정지 해제</button>` : `<button type="button" class="toggle mute" data-act="aBan" data-uid="${esc(u.id)}">7일 정지</button>`}</div>`; }).join('');
-    if (F === 'notice') body = `<div class="pad"><p class="cap" style="margin:4px 0 10px">홈 화면 맨 위에 모든 회원에게 보여요. 비우고 저장하면 내려가요.</p><textarea id="a-notice" maxlength="200" placeholder="예: 12/9(화) 흑석시장 신입생 환영 모임 열려요!" style="min-height:80px">${esc(S.notice ? S.notice.text : '')}</textarea><button type="button" class="btn pri" data-act="aNotice" style="margin-top:12px">공지 저장</button></div>`;
+    if (F === 'notice') body = `<div class="pad"><p class="cap" style="margin:4px 0 10px">홈 화면 맨 위에 모든 회원에게 보여요. 비우고 저장하면 내려가요.</p><textarea id="a-notice" maxlength="200" placeholder="예: 12/9(화) 흑석시장 신입생 환영 모임 열려요!" style="min-height:80px">${esc(S.notice ? S.notice.text : '')}</textarea><button type="button" class="btn pri" data-act="aNotice" style="margin-top:12px">공지 저장</button>
+      <div class="sec" style="margin-top:28px">공유 링크 만들기 <small>어디서 가입했는지 세기</small></div>
+      <p class="cap" style="margin:4px 0 10px">링크마다 이름을 붙여 뿌리면, 회원 탭 '가입 경로'에 몇 명이 가입했는지 나와요. 영문·숫자로 적어 주세요 (예: kakao_freshmen, insta, poster).</p>
+      <div class="row" style="gap:8px"><input class="inp" id="a-ref" placeholder="kakao_freshmen" maxlength="30" style="flex:1"><button type="button" class="toggle" data-act="aRef">만들기</button></div>
+      ${S.refLink ? `<div class="box" style="margin-top:10px;word-break:break-all;font-size:13px">${esc(S.refLink)}<div style="margin-top:8px"><button type="button" class="toggle" data-act="aRefCopy">복사</button></div></div>` : ''}</div>`;
     return `${tabHead('<h1>운영</h1>', '<span class="chip dark">운영자</span>')}<div class="scroll">
       <div class="stats" style="grid-template-columns:repeat(4,1fr)">${stat.map(([n, v]) => `<div><b>${v}</b><span>${n}</span></div>`).join('')}</div>
       <div class="filters" style="margin-top:10px">${tabs.map(([k, n]) => `<button type="button" class="${F === k ? 'on' : ''}" data-act="adminF" data-v="${k}">${n}</button>`).join('')}</div>
@@ -588,6 +595,7 @@ const A = {
   obSave: () => { const f = S.form, n = (f.nickname || '').trim(); if (n.length < 2 || n.length > 12) { S.err = '닉네임은 2~12자로 적어 주세요.'; return render(); } if (Object.values(S.users).some(u => u.id !== me() && u.nickname === n)) { S.err = '이미 쓰는 닉네임이에요.'; return render(); } if (!f.pledge) { S.err = '광고·협찬 후기 금지 서약에 체크해 주세요.'; return render(); }
     const isNew = !S.me; if (isNew && !CONSENTS.every(([k]) => f.c && f.c[k])) { S.err = '필수 항목에 모두 동의해 주세요. 만 14세 미만은 가입할 수 없어요.'; return render(); }
     const data = { nickname: n, status: f.status, school: (f.school || '').trim().slice(0, 20), area: f.area, cats: f.cats, pledge: true };
+    if (isNew) { let ref = 'direct'; try { ref = localStorage.getItem('matchin-ref') || 'direct'; } catch (e) {} data.ref = ref; }
     if (isNew) data.consents = { age14: true, terms: POLICY_DATE, privacy: POLICY_DATE, overseas: POLICY_DATE, at: Date.now() };
     run(() => B.saveProfile(me(), data).then(() => { S.form = {}; S.stack = [{ s: 'home' }]; S.tab = 'home'; }), isNew ? '가입 완료! 환영해요' : '저장했어요'); },
   editProfile: () => { const u = S.me || {}; S.form = { nickname: u.nickname, status: u.status, school: u.school, area: u.area, cats: (u.cats || []).slice(), pledge: true }; go({ s: 'onboard' }); },
@@ -648,6 +656,8 @@ const A = {
   aUnban: d => run(() => B.unban(d.uid), '정지를 해제했어요'),
   aUnhideR: d => run(() => B.hideReview(d.id, false, ''), '되돌렸어요'),
   aUnhideM: d => run(() => B.setMeetStatus(d.id, 'open', ''), '되돌렸어요'),
+  aRef: () => { const v = val('a-ref').trim(); if (!/^[A-Za-z0-9_-]{1,30}$/.test(v)) { S.err = '영문·숫자·_·- 로 30자 안에서 적어 주세요.'; return render(); } S.err = ''; const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('ref', v); S.refLink = u.toString(); render(); },
+  aRefCopy: () => { (navigator.clipboard ? navigator.clipboard.writeText(S.refLink) : Promise.reject()).then(() => toast('링크를 복사했어요')).catch(() => toast('길게 눌러 직접 복사해 주세요', true)); },
   aNotice: () => run(() => B.setNotice(val('a-notice').trim().slice(0, 200), me()), '공지를 저장했어요'),
   rsvOpen: d => { S.sheet = { type: 'rsv', id: d.id }; render(); },
   shareOpen: d => { S.sheet = { type: 'share', id: d.id }; render(); },
