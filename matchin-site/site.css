@@ -504,3 +504,34 @@ body.adm #app{background:#F4F5F7}
 .svic{width:40px;height:40px;border-radius:12px;background:#EAF2FF;color:#2F6FE4;display:grid;place-items:center;flex:none}
 .svbig{width:80px;height:80px;border-radius:50%;background:#EAF2FF;color:#2F6FE4;display:inline-grid;place-items:center}
 .admlbl{display:block;font-size:13px;font-weight:700;color:var(--g700);margin-bottom:6px}
+.chip.sv{background:#EAF2FF;color:#2F6FE4}
+.campus{margin:14px 20px 4px;padding:14px;border-radius:18px;background:#EAF2FF}
+.campus b{font-size:15px}
+.cpi{width:40px;height:40px;border-radius:12px;background:#2F6FE4;color:#fff;display:grid;place-items:center;flex:none}
+.subf{display:flex;gap:6px;margin-top:12px;overflow-x:auto}
+.subf button{flex:none;border:1px solid #C9DBFA;background:#fff;color:#2F6FE4;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.subf button.on{background:#2F6FE4;border-color:#2F6FE4;color:#fff}
+.subf small{opacity:.75;font-weight:600}
+.lockp{display:flex;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:#fff;font-size:13px;color:var(--g700)}
+.lockp svg{color:#2F6FE4;flex:none}
+/* 우리 학교 허브 v2 */
+.filters .schbtn{display:inline-flex;align-items:center;gap:5px;border-color:#C9DBFA;color:#2F6FE4;background:#F3F7FF}
+.filters .schbtn.on{background:#2F6FE4;border-color:#2F6FE4;color:#fff}
+.filters .schbtn small{font-size:11.5px;font-weight:800;background:rgba(47,111,228,.14);border-radius:999px;padding:1px 6px}
+.filters .schbtn.on small{background:rgba(255,255,255,.25)}
+.ccats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ccats.lock{opacity:.5;pointer-events:none}
+.ccat{background:#fff;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;border:1.5px solid transparent}
+.ccat.on{border-color:var(--cf)}
+.cc-main{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.cc-ic{width:34px;height:34px;border-radius:10px;background:var(--cb);color:var(--cf);display:grid;place-items:center;margin-bottom:3px}
+.cc-main b{font-size:14.5px}
+.cc-d{font-size:11.5px;color:var(--g600,#6B7684);line-height:1.35}
+.cc-n{font-size:12px;font-weight:700;color:var(--cf)}
+.cc-host{border:0;background:var(--cb);color:var(--cf);border-radius:9px;padding:7px 0;font:inherit;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.cc-now{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px;font-weight:700;color:#2F6FE4}
+.cc-now button{border:0;background:#fff;color:#2F6FE4;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:700}
+.pin .nm{background:#fff;padding:2px 7px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.18);text-shadow:none;max-width:130px;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.mpin .mcnt{margin-left:4px;background:#fff;color:#6D4AFF;border-radius:999px;font-size:11px;font-weight:800;padding:0 6px;line-height:17px}
+.ctagb{display:flex;gap:10px;align-items:center;background:var(--cb);border-radius:14px;padding:12px;margin:4px 0 10px}
+.ctagb b{display:block;font-size:14.5px;color:var(--cf)}
