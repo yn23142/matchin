@@ -1,9 +1,9 @@
-import { ICONS } from './vendor/icons.js?v=paid-demo9';
-import { GEO } from './geo.js?v=paid-demo9';
-import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=paid-demo9';
-import { makeBackend, monthKey } from './backend.js?v=paid-demo9';
+import { ICONS } from './vendor/icons.js?v=paid-demo10';
+import { GEO } from './geo.js?v=paid-demo10';
+import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=paid-demo10';
+import { makeBackend, monthKey } from './backend.js?v=paid-demo10';
 import { toString as qrSvg } from './vendor/qrcode.js';
-import { searchPlaces, placesReady } from './places.js?v=paid-demo9';
+import { searchPlaces, placesReady } from './places.js?v=paid-demo10';
 
 /* ---------- 기본 도구 ---------- */
 const $app = document.getElementById('app');
@@ -81,6 +81,8 @@ const canJoin = () => P.left > 0 || P.trial;
 const dstr = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 const REPORT_REASONS = ['광고·협찬 의심', '허위·조작 후기', '욕설·비방·혐오', '개인정보 노출', '노쇼·불쾌한 행동', '기타'];
 const TAGS = ['신입생 환영', '복학생 환영', '밥약', '혼밥러 환영', '첫 모임', '저녁', '점심'];
+const visMeets = () => { const sc = schoolOf(me()); return upcoming().filter(m => !m.campus || m.campus === sc || (m.members || []).includes(me())); };
+const CAMPUS_CAT = [['신입생 환영', '신입생', 'confetti', '#FFF1E8', '#E2561B', '새내기와 학교 앞 맛집 첫 탐방'], ['복학생 환영', '복학생', 'smiley', '#EAF2FF', '#2F6FE4', '돌아온 학생끼리 동네 다시 익히기'], ['밥약', '밥약', 'heart', '#FFEFF4', '#D6336C', '선후배 밥 약속을 모임으로'], ['혼밥러 환영', '혼밥러', 'bowl-food', '#EAF8F1', '#0FA97A', '혼자 먹던 사람끼리 한 끼']];
 const CAMPUS_SUB = [['all', '전체'], ['신입생 환영', '신입생 환영'], ['복학생 환영', '복학생 환영'], ['밥약', '밥약'], ['혼밥러 환영', '혼밥러']];
 
 /* ---------- 계산 ---------- */
@@ -320,7 +322,7 @@ const screens = {
   stores(){
     const R = ranked(), mode = S.mapMode, sel = S.mapSel || (R[0] && R[0].st.id);
     const chips = [['score', 'MATCHIN 점수', 'star'], ['heat', '누적 후기', 'fire'], ['meet', '모임', 'users-three']];
-    const ms = upcoming();
+    const ms = visMeets();
     const cards = mode === 'meet'
       ? (ms.map(m => { const st = ST(m.store); return `<button type="button" class="mcard" data-act="go" data-s="meet" data-id="${m.id}">${thumb(st, 60, 14)}<span class="in"><span class="chip" style="background:#EFEAFF;color:#6D4AFF">${when(m.startAt)}</span><b style="margin-top:4px">${esc(m.title)}</b><span class="cap2">${esc(st.name)} · ${(m.members || []).length}/${m.cap}명 · 회원권 1회</span></span>${I('caret-right', 18)}</button>`; }).join('') || `<div class="mcard" style="justify-content:center"><span class="cap">예정된 모임이 없어요 · 모임 탭에서 열어 보세요</span></div>`)
       : R.map(({ st, k }) => { const a = agg(st.id); return `<button type="button" class="mcard ${sel === st.id ? 'sel' : ''}" data-act="go" data-s="store" data-id="${st.id}">${thumb(st, 64, 16)}<span class="in"><b>${esc(st.name)}</b><span class="cap2">${esc(st.cat)} · ${esc(st.area)}</span><span class="kw" style="display:flex;background:none;padding:0;margin-top:6px;gap:4px">${a.kw.slice(0, 2).map(([w]) => `<span class="kw pos">${esc(w)}</span>`).join('') || `<span class="cap2">후기 ${k.n}개</span>`}</span></span>${k.shown ? `<span class="scbox"><div class="v">${f2(k.score)}</div><div class="l">후기 ${k.n}</div></span>` : `<span class="pend">수집 중</span>`}</button>`; }).join('');
@@ -368,11 +370,12 @@ const screens = {
     const campusHead = S.meetF !== 'campus' ? '' : `<div class="campus">
         <div class="row" style="gap:10px"><span class="cpi">${I('seal-check', 22, 'f')}</span><div style="flex:1;min-width:0"><b>${sc ? esc(sc) + ' 학생 모임' : '우리 학교 학생 모임'}</b><div class="cap2">${sc ? `학교 인증한 학생끼리만 열려요 · ${campusAll.length}개` : '학교 인증을 하면 우리 학교 학생끼리만 모일 수 있어요'}</div></div>${sc ? '' : `<button type="button" class="toggle" data-act="goSchool">인증하기</button>`}</div>
         ${sc ? '' : `<div class="lockp">${I('lock-simple', 18, 'f')}<span>재학생 인증 후에 <b>신입생 · 복학생 · 밥약 · 혼밥러</b> 모임이 열려요</span></div>`}
-        <div class="subf" ${sc ? '' : 'style="opacity:.45;pointer-events:none"'}>${CAMPUS_SUB.map(([k, n]) => `<button type="button" class="${cs === k ? 'on' : ''}" data-act="campusF" data-v="${esc(k)}">${n}${k === 'all' ? '' : ` <small>${campusAll.filter(m => (m.tags || []).includes(k)).length}</small>`}</button>`).join('')}</div>
+        <div class="ccats ${sc ? '' : 'lock'}">${CAMPUS_CAT.map(([k, n, ic, bg, fg, d]) => { const c = campusAll.filter(m => (m.tags || []).includes(k)).length; return `<div class="ccat ${cs === k ? 'on' : ''}" style="--cb:${bg};--cf:${fg}"><button type="button" class="cc-main" data-act="campusF" data-v="${cs === k ? 'all' : esc(k)}"><span class="cc-ic">${I(ic, 20, 'f')}</span><b>${n}</b><span class="cc-d">${d}</span><span class="cc-n">${sc ? `모임 ${c}개` : '인증 후 공개'}</span></button><button type="button" class="cc-host" data-act="campusHost" data-v="${esc(k)}">${I('plus', 13)} 주최</button></div>`; }).join('')}</div>
+        ${sc && cs !== 'all' ? `<div class="cc-now"><span>${esc(CAMPUS_SUB.find(x => x[0] === cs)[1])} 모임만 보는 중</span><button type="button" data-act="campusF" data-v="all">전체 보기</button></div>` : ''}
       </div>`;
     return `${tabHead('<h1>모임</h1>', `<button type="button" class="ib" data-act="go" data-s="create" aria-label="모임 열기">${I('plus', 24)}</button>`)}<div class="scroll">
       ${passCard()}
-      <div class="filters" style="margin-top:18px">${F.map(([k, n]) => `<button type="button" class="${S.meetF === k ? 'on' : ''}" data-act="meetF" data-v="${esc(k)}">${n}</button>`).join('')}</div>
+      <div class="filters" style="margin-top:18px">${F.map(([k, n]) => k === 'campus' ? `<button type="button" class="schbtn ${S.meetF === k ? 'on' : ''}" data-act="meetF" data-v="campus">${I(sc ? 'seal-check' : 'lock-simple', 15, 'f')}우리 학교${sc ? `<small>${campusAll.length}</small>` : ''}</button>` : `<button type="button" class="${S.meetF === k ? 'on' : ''}" data-act="meetF" data-v="${esc(k)}">${n}</button>`).join('')}</div>
       ${campusHead}
       ${S.meetF === 'campus' && !sc ? `<div class="pad" style="margin-top:14px"><button type="button" class="btn pri" data-act="goSchool">${I('seal-check', 18, 'f')} 학교 인증하고 우리 학교 모임 보기</button></div>` : ms.map(meetCard).join('') || `<div class="pad" style="margin-top:20px">${empty('users-three', '예정된 모임이 없어요', '가고 싶은 맛집이 있다면 직접 열어 보세요. 신입생·복학생 환영 모임도 좋아요.', `<button type="button" class="btn pri" style="width:auto;padding:12px 22px" data-act="go" data-s="create">모임 열기</button>`)}</div>`}
       <div class="pad" style="margin-top:14px"><button type="button" class="opt" data-act="go" data-s="create" style="background:var(--g50);border-color:var(--g50)"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:var(--accs);color:var(--acc)">${I('chef-hat', 22, 'd')}</span><span style="flex:1"><b>나도 모임 열기</b><span class="cap2">주최는 무료 · 체크인 1명당 ${won(HOST_PAY)} 정산</span></span>${I('caret-right', 18)}</button></div>
@@ -710,12 +713,13 @@ const screens = {
     </div></div>${cta(`<button type="button" class="btn" style="background:#D92D20" data-act="withdraw" ${S.busy ? 'disabled' : ''}>탈퇴하기</button>`)}`;
   },
   create(){
-    const f = S.form; f.store ??= 's3'; f.cap ??= 4; f.title ??= ''; f.recent ??= ''; f.fav ??= ''; f.must ??= ''; f.pledge ??= false; f.rsv ??= ''; f.tags ??= []; f.when ??= '';
+    const f = S.form; const ctag = f.campus && SV && (f.tags || []).find(t => CAMPUS_SUB.some(x => x[0] === t)); f.store ??= 's3'; f.cap ??= 4; f.title ??= ''; f.recent ??= ''; f.fav ??= ''; f.must ??= ''; f.pledge ??= false; f.rsv ??= ''; f.tags ??= []; f.when ??= '';
     const st = ST(f.store), R = st.rsv || {};
     const RS = [['캐치테이블', R.catch], ['테이블링', R.tabling], ['네이버 예약', R.naver], ['전화·현장 대기', '가능']];
-    return `${navBar('모임 열기')}<div class="scroll"><div class="pad">
+    return `${navBar(ctag ? '우리 학교 모임 열기' : '모임 열기')}<div class="scroll"><div class="pad">
+      ${ctag ? (() => { const c = CAMPUS_CAT.find(x => x[0] === ctag); return `<div class="ctagb" style="--cb:${c[3]};--cf:${c[4]}"><span class="cc-ic">${I(c[2], 20, 'f')}</span><span><b>${esc(SV.school)} 학생만 · ${c[1]} 모임</b><span class="cap2">${c[5]} · 인증한 같은 학교 학생만 참여해요</span></span></div>`; })() : ''}
       <div class="box" style="display:flex;gap:10px;margin-top:4px"><span style="color:var(--acc);flex:none">${I('chef-hat', 20, 'd')}</span><span style="font-size:13.5px;line-height:1.55;color:var(--g700)">누구나 무료로 열 수 있어요. <b style="color:var(--ink)">미식 소개서</b>가 참가자에게 그대로 보여요.</span></div>
-      <div class="field"><label for="c-title">모임 이름</label><input id="c-title" class="inp" data-f="title" maxlength="40" value="${esc(f.title)}" placeholder="예: 신입생 환영 흑석시장 순댓국"></div>
+      <div class="field"><label for="c-title">모임 이름</label><input id="c-title" class="inp" data-f="title" maxlength="40" value="${esc(f.title)}" placeholder="${ctag === '밥약' ? '예: 선배가 쏘는 밥약 · 흑석 국밥' : ctag === '혼밥러 환영' ? '예: 혼밥 탈출 · 공강 시간 국밥' : ctag === '복학생 환영' ? '예: 복학생끼리 점심 순댓국' : '예: 신입생 환영 흑석시장 순댓국'}"></div>
       <div class="field"><label for="c-when">날짜·시간</label><input id="c-when" class="inp" type="datetime-local" data-f="when" value="${esc(f.when)}"></div>
       <div class="field"><span class="lb">매장</span>${storePicker(f.store, 'cstore', placesReady() ? '식당·카페 이름 검색 (전국)' : '매장 이름 검색')}</div>
       <div class="field"><span class="lb">좌석 예약 방법</span><div class="pills">${RS.map(([n, v]) => `<button type="button" class="${f.rsv === n ? 'on' : ''}" data-act="crsv" data-v="${n}">${n}</button>`).join('')}</div><p class="hint">예약은 주최자가 해당 앱에서 직접 해 주세요. MATCHIN은 예약을 대신하지 않아요.</p></div>
@@ -754,11 +758,12 @@ function initMap(){
   (G.ra || []).forEach(p => { L.polyline(p, { renderer: R, interactive: false, color: '#9A968D', weight: 3 }).addTo(MAP); L.polyline(p, { renderer: R, interactive: false, color: '#fff', weight: 1.5, dashArray: '6 6' }).addTo(MAP); });
   AREAS.forEach(([n, la, lo, c]) => L.marker([la, lo], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="alab ${c}">${n}</div>`, iconSize: [0, 0] }) }).addTo(MAP));
   STATIONS.forEach(([n, la, lo, ln]) => L.marker([la, lo], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="stn">${ln.map(([t, c]) => `<i style="background:${c}">${t}</i>`).join('')}${n}</div>`, iconSize: [0, 0] }) }).addTo(MAP));
-  styleRoads(); MAP.on('zoomend', styleRoads);
+  styleRoads(); MAP.on('zoomend', () => { styleRoads(); if (S.mapMode !== 'heat') refreshPins(); });
   PINS = L.layerGroup().addTo(MAP); mapHome();
 }
 function mapHome(){ MAP && MAP.fitBounds(L.latLngBounds(STORES0.map(x => [x.lat, x.lng])), { paddingTopLeft: [20, 80], paddingBottomRight: [20, 150] }); }
-function refreshPins(){
+function refreshPins(){ refreshPins0(); requestAnimationFrame(declutter); }
+function refreshPins0(){
   PINS.clearLayers(); const mode = S.mapMode, R = ranked(), sel = S.mapSel || (R[0] && R[0].st.id);
   if (mode === 'heat') {
     STORES.forEach(s => { const c = S.reviews.filter(r => r.st === s.id).length; if (!c) return; const col = c >= 8 ? '#E5262B' : c >= 3 ? '#FF8A3D' : '#FFD166';
@@ -767,14 +772,24 @@ function refreshPins(){
     return;
   }
   if (mode === 'meet') {
-    upcoming().forEach(m => { const st = ST(m.store); const mk = L.marker([st.lat, st.lng], { icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="pin mpin"><div class="bd"><span class="ci" style="background:rgba(255,255,255,.25)">${I('users-three', 14, 'f')}</span>${when(m.startAt).split(' ')[0]}</div><div class="tl"></div><div class="nm">${esc(m.title)}</div></div>` }) }).addTo(PINS);
-      mk.on('click', () => go({ s: 'meet', id: m.id })); });
+    const pts = []; visMeets().forEach(m => { const st = ST(m.store); const p = MAP.latLngToContainerPoint([st.lat, st.lng]); let g = pts.find(x => Math.hypot(x.p.x - p.x, x.p.y - p.y) < 70); if (!g) pts.push(g = { p, st, list: [], stores: new Set() }); g.list.push(m); g.stores.add(st.id); });
+    pts.forEach(g => { const list = g.list.sort((a, b) => a.startAt - b.startAt), m = list[0], st = ST(m.store);
+      const base = st.name.length > 8 ? st.name.slice(0, 8) + '…' : st.name, nm = g.stores.size > 1 ? `${base} 외 ${g.stores.size - 1}곳` : base;
+      const mk = L.marker([st.lat, st.lng], { zIndexOffset: list.length * 10, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="pin mpin"><div class="bd"><span class="ci" style="background:rgba(255,255,255,.25)">${I('users-three', 14, 'f')}</span>${when(m.startAt).split(' ')[0]}${list.length > 1 ? `<span class="mcnt">+${list.length - 1}</span>` : ''}</div><div class="tl"></div><div class="nm">${esc(nm)}</div></div>` }) }).addTo(PINS);
+      mk.on('click', () => { if (list.length === 1) return go({ s: 'meet', id: m.id }); if (g.stores.size > 1) { MAP.setView([st.lat, st.lng], Math.min(MAP.getZoom() + 1.5, 18)); return; } const c = document.querySelector(`.mcard[data-id="${m.id}"]`); if (c) c.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }); });
     return;
   }
   R.forEach(({ st, k }) => { const [, fg, ic] = catOf(st);
     const ci = st.img ? `<span class="ci" style="background:url(${st.img}) center/cover;box-shadow:0 0 0 1.5px #fff"></span>` : `<span class="ci" style="background:${k.shown || sel === st.id ? 'rgba(255,255,255,.25)' : fg}">${I(ic, 14, 'f')}</span>`;
     const mk = L.marker([st.lat, st.lng], { zIndexOffset: sel === st.id ? 1000 : k.shown ? 100 : 0, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="pin ${k.shown ? 'shown' : 'pend'} ${sel === st.id ? 'sel' : ''}"><div class="bd">${ci}${k.shown ? f2(k.score) : k.n ? '수집 중' : '후기 0'}</div><div class="tl"></div><div class="nm">${esc(st.name)}</div></div>` }) }).addTo(PINS);
     mk.on('click', () => { S.mapSel = st.id; render(); const c = document.querySelector(`.mcard[data-id="${st.id}"]`); if (c) c.scrollIntoView({ inline: 'center', block: 'nearest' }); }); });
+}
+function declutter(){
+  const els = [...document.querySelectorAll('.leaflet-marker-icon .pin')].sort((a, b) => (b.classList.contains('sel') - a.classList.contains('sel')) || (b.classList.contains('shown') - a.classList.contains('shown')));
+  const taken = []; els.forEach(el => { el.querySelectorAll('.bd').forEach(x => taken.push(x.getBoundingClientRect())); });
+  const lab = []; els.forEach(el => { const n = el.querySelector('.nm'); if (!n) return; n.style.visibility = ''; const r = n.getBoundingClientRect();
+    const hit = [...lab, ...taken].some(o => r.left < o.right + 2 && r.right > o.left - 2 && r.top < o.bottom + 1 && r.bottom > o.top - 1);
+    if (hit) n.style.visibility = 'hidden'; else lab.push(r); });
 }
 function attachMap(){
   const slot = document.getElementById('mapSlot'); if (!slot || !window.L) return;
@@ -891,6 +906,7 @@ const A = {
   pickPlace: d => { const p = (S.placeRes || [])[+d.i]; if (!p) return; track('place_pick', { category: p.cat }); const same = sameStore(p); if (same) return A[d.for]({ v: same.id }); setPlaces([p]); B.savePlace(p, me()).catch(e => { console.warn(e); toast(errText(e), true); }); A[d.for]({ v: p.id }); },
   photoDel: () => { S.draft.photo = ''; S.draft.thumb = ''; render(); },
   crsv: d => { S.form.rsv = d.v; render(); },
+  campusHost: d => { S.form = { campus: !!SV, tags: [d.v], title: '' }; if (!SV) return A.goSchool({}); go({ s: 'create' }); },
   ccampus: d => { S.form.campus = !!d.v; render(); },
   goSchool: d => { S.err = ''; S.sv = { step: SV ? 'done' : 'email', meet: d && d.id || null, code: '', email: '' }; go({ s: 'school' }); },
   svSend: () => { const e = val('sv-email').trim().toLowerCase(); const m = e.match(/^[^@\s]+@([a-z0-9.-]+\.(ac\.kr|edu))$/); if (!m) { S.err = '학교 이메일(@○○.ac.kr)을 적어 주세요.'; return render(); }

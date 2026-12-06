@@ -39,13 +39,19 @@ td.r{text-align:right;white-space:nowrap;font-weight:700}
 .bar{display:flex;height:60px;border-radius:14px;overflow:hidden;margin:12px 0 8px}
 .bar div{display:flex;flex-direction:column;justify-content:center;padding:0 14px;color:#fff}
 .bar b{font-size:16px}.bar span{font-size:12.5px;opacity:.9}
+.svc{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sv{background:#fff;border-radius:22px;padding:22px 22px 20px;box-shadow:0 8px 30px -18px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px}
+.sv .si{width:42px;height:42px;border-radius:13px;background:#FFE9E1;color:#E2431B;display:grid;place-items:center;font-size:20px;font-weight:900}
+.sv b{font-size:18px}
+.sv p{margin:0;font-size:14.5px;line-height:1.6;color:#555;flex:1}
+.sv .k{font-size:12.5px;font-weight:700;color:#C93A16;background:#FFF3EE;border-radius:10px;padding:7px 10px}
 .shots{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
 .shot img{width:100%;border-radius:22px;border:6px solid #1E1E1E;display:block;background:#fff}
 .shot b{display:block;font-size:14px;margin-top:8px}
 .shot span{font-size:12.5px;color:#6B6B6B}
 ul{margin:0;padding-left:18px}li{margin:4px 0}
 .note{background:#FFF8E6;color:#7A5200;border-radius:14px;padding:14px 18px;font-size:14px;margin-top:22px}
-@media (max-width:900px){.flow{grid-template-columns:1fr}.st{margin:0 0 22px}.st:not(:last-child)::after{content:'↓';right:auto;left:50%;top:auto;bottom:-22px;transform:translateX(-50%)}.row2{grid-template-columns:1fr}.shots{grid-template-columns:repeat(2,1fr)}h1{font-size:32px}}
+@media (max-width:900px){.svc{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.st{margin:0 0 22px}.st:not(:last-child)::after{content:'↓';right:auto;left:50%;top:auto;bottom:-22px;transform:translateX(-50%)}.row2{grid-template-columns:1fr}.shots{grid-template-columns:repeat(2,1fr)}h1{font-size:32px}}
 </style>
 </head>
 <body>
@@ -65,23 +71,19 @@ ul{margin:0;padding-left:18px}li{margin:4px 0}
     <div class="st"><span class="n">STEP 5</span><b>재참여 · 정산</b><p>다음 달 자동 결제, 주최자는 체크인 1명당 2,000원</p></div>
   </div>
 
-  <h2><small>02 상품</small>멘토링 질문에 대한 답</h2>
-  <div class="row2">
-    <div class="card"><h3>회원권 3종</h3>
-      <table><tr><th>상품</th><th>대상</th><th style="text-align:right">가격</th></tr>
-        <tr><td><b>월 회원권</b> <span class="tag">기본</span><br><span style="color:#6B6B6B;font-size:13.5px">매달 모임 4번 · 자동 결제 · 언제든 해지</span></td><td>자주 오는 사람</td><td class="r">10,900원/월</td></tr>
-        <tr><td><b>1회권</b><br><span style="color:#6B6B6B;font-size:13.5px">단건 결제 · 30일 안에 사용</span></td><td>“한두 번만” 쓰려는 7/10명</td><td class="r">3,000원</td></tr>
-        <tr><td><b>캠퍼스 제휴</b> <span class="tag g">B2B</span><br><span style="color:#6B6B6B;font-size:13.5px">학생회·동아리 코드, 학기 단위</span></td><td>신입생·복학생</td><td class="r">학교 부담</td></tr>
-      </table>
-    </div>
-    <div class="card"><h3>받은 질문 → 시안에 넣은 것</h3>
-      <table>
-        <tr><td><b>“월 10,900원·4회가 대학생에게 맞나?”</b></td><td>1회권(3,000원)을 같이 둬서 부담 낮춤 + 첫 모임 무료</td></tr>
-        <tr><td><b>“초대제는 학교·동아리 단위가 맞다”</b></td><td>캠퍼스 제휴 코드 → 학생회가 학기 결제</td></tr>
-        <tr><td><b>“수익 구조가 약하다, B2B도”</b></td><td>B2C 회원권 + B2B 학기 제휴, 매장 돈은 0원 유지</td></tr>
-        <tr><td><b>“무엇을 보면 수요가 있다고 할까?”</b></td><td>아래 03의 지표 기준선</td></tr>
-      </table>
-    </div>
+  <h2><small>02 서비스</small>MATCHIN이 하는 일</h2>
+  <p class="sub">후기는 무료로 믿을 수 있게, 모임은 회원권으로 같이 먹게</p>
+  <div class="svc">
+    <div class="sv"><span class="si">✓</span><b>동석 인증 후기</b><p>모임 현장에서 주최자 QR로 체크인한 사람만 '동석 인증' 배지를 받아요. 광고·협찬 글과 실제로 같이 먹은 후기가 한눈에 구분돼요.</p><span class="k">동석 ×1.5 · 영수증 ×1.0 · 미인증 ×0.5</span></div>
+    <div class="sv"><span class="si">★</span><b>가중 매장 점수</b><p>별점을 단순 평균하지 않아요. 별점을 가려서 주는 사람과 인증된 후기의 비중을 키워, 광고가 순위를 움직이지 못하게 해요.</p><span class="k">(3.0×5 + Σ가중치×별점) ÷ (5 + Σ가중치)</span></div>
+    <div class="sv"><span class="si">♥</span><b>신뢰 별점 · 등급</b><p>같이 먹은 사람끼리만 서로 신뢰 별점을 남겨요. 후기·참여·주최·신뢰 별점이 쌓이면 등급이 올라가요.</p><span class="k">첫술 → 한그릇 → 한상 → 단골 → 맛지기</span></div>
+    <div class="sv"><span class="si">🎓</span><b>우리 학교 모임</b><p>학교 이메일로 재학생 인증을 하면 같은 학교 학생끼리만 열리는 모임이 보여요. 처음 만나는 사람도 같은 학교라 안심이에요.</p><span class="k">신입생 환영 · 복학생 환영 · 밥약 · 혼밥러</span></div>
+    <div class="sv"><span class="si">◎</span><b>맛집 모임 · 현장 QR</b><p>누구나 미식 소개서를 쓰고 모임을 열 수 있어요. 참여자는 대화방에서 만나고, 현장에서 QR을 찍어 체크인해요.</p><span class="k">개설 무료 · 24시간 전 취소 시 1회 복원</span></div>
+    <div class="sv"><span class="si">₩</span><b>회원권 · 주최 정산</b><p>후기·주최·커뮤니티는 무료, 모임 참여만 회원권으로 해요. 주최자는 체크인한 참가자 1명당 정산을 받아 모임을 열 이유가 생겨요.</p><span class="k">월 10,900원(4회) · 1회권 3,000원 · 캠퍼스 제휴</span></div>
+  </div>
+  <div class="row2" style="margin-top:18px">
+    <div class="card"><h3>지도로 찾기</h3><p style="font-size:14.5px;color:#555;margin:0">MATCHIN 점수 · 누적 후기 밀도 · 열린 모임, 세 가지 지도로 흑석·상도·노량진 맛집을 찾아요. 매장을 누르면 누구의 별점이 얼마나 반영됐는지까지 보여요.</p></div>
+    <div class="card"><h3>운영 · 안전</h3><p style="font-size:14.5px;color:#555;margin:0">신고 · 숨김 · 이용 정지는 관리자 전용 화면에서 처리해요. 노쇼는 신뢰 별점에 반영되고, 정산도 받지 못해요.</p></div>
   </div>
 
   <h2><small>03 판단 기준</small>파일럿에서 볼 숫자 (목표는 가설)</h2>
@@ -119,7 +121,9 @@ ul{margin:0;padding-left:18px}li{margin:4px 0}
     <div class="shot"><img src="img/flow/me.jpg" alt="마이"><b>⑧ 마이</b><span>회원권 · 주최 정산</span></div>
     <div class="shot"><img src="img/flow/membership.jpg" alt="회원권 관리"><b>⑨ 회원권 관리</b><span>내역 · 해지 예약</span></div>
     <div class="shot"><img src="img/flow/payout.jpg" alt="주최 정산"><b>⑩ 주최 정산</b><span>체크인 1명당 2,000원</span></div>
-    <div class="shot"><img src="img/flow/campus.jpg" alt="캠퍼스 제휴"><b>⑪ 캠퍼스 제휴</b><span>학생회 코드 입력</span></div>
+    <div class="shot"><img src="img/flow/school.jpg" alt="학교 인증 완료"><b>⑪ 학교 인증</b><span>학교 이메일 · 재학생 배지</span></div>
+    <div class="shot"><img src="img/flow/campus_meets.jpg" alt="우리 학교 모임"><b>⑫ 우리 학교 모임</b><span>신입생·복학생·밥약·혼밥러</span></div>
+    <div class="shot"><img src="img/flow/campus.jpg" alt="캠퍼스 제휴"><b>⑬ 캠퍼스 제휴</b><span>학생회 코드 입력</span></div>
   </div>
 </div>
 </body>
