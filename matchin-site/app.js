@@ -29,10 +29,28 @@ const vb = v => `<span class="vb ${v}">${I(v === 'dine' ? 'seal-check' : 'info',
 const DAYS = ['일','월','화','수','목','금','토'];
 const when = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}(${DAYS[d.getDay()]}) ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const ago = t => { const m = Math.floor((Date.now() - t) / 60000); if (m < 1) return '방금'; if (m < 60) return `${m}분 전`; const h = Math.floor(m / 60); if (h < 24) return `${h}시간 전`; const d = Math.floor(h / 24); return d < 30 ? `${d}일 전` : new Date(t).toLocaleDateString('ko-KR'); };
-const errText = e => { const c = String((e && e.code) || e); if (c === 'not-verified') return '아직 인증되지 않았어요. 메일의 링크를 누른 뒤 다시 확인해 주세요.'; if (c === 'bad-code') return '코드가 맞지 않아요. 주최자에게 다시 확인해 주세요.'; if (c.includes('permission')) return '권한이 없어요. 조건을 확인해 주세요.'; if (c.includes('email-already')) return '이미 가입된 이메일이에요. 로그인해 주세요.'; if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return '이메일이나 비밀번호가 맞지 않아요.'; if (c.includes('weak-password')) return '비밀번호는 6자 이상이어야 해요.'; if (c.includes('invalid-email')) return '이메일 형식을 확인해 주세요.'; if (c.includes('popup-closed')) return '로그인 창이 닫혔어요.'; if (c.includes('network')) return '네트워크를 확인해 주세요.'; if (c.includes('requires-recent-login')) return '보안을 위해 다시 로그인한 뒤 탈퇴해 주세요. (로그아웃 → 로그인 → 탈퇴)'; if (c.includes('unauthorized-domain')) return '이 주소가 Firebase 승인된 도메인에 없어요. 배포 가이드 4단계를 확인해 주세요.'; return '문제가 생겼어요. 잠시 후 다시 시도해 주세요.'; };
+const errText = e => { const c = String((e && e.code) || e); if (c === 'sv-bad-link' || c === 'auth/invalid-action-code' || c === 'auth/expired-action-code') return '인증 링크가 만료됐거나 이미 쓰였어요. 메일을 다시 받아 주세요.'; if (c === 'auth/invalid-email') return '인증을 요청한 학교 이메일과 달라요. 같은 주소를 적어 주세요.'; if (c === 'auth/operation-not-allowed') return 'Firebase에서 이메일 링크 로그인이 아직 꺼져 있어요(관리자 설정 필요).'; if (c === 'auth/unauthorized-continue-uri') return 'Firebase 승인 도메인에 이 사이트 주소가 없어요(관리자 설정 필요).'; if (c === 'auth/quota-exceeded') return '오늘 보낼 수 있는 인증 메일 수를 넘었어요. 내일 다시 해 주세요.'; if (c === 'not-verified') return '아직 인증되지 않았어요. 메일의 링크를 누른 뒤 다시 확인해 주세요.'; if (c === 'bad-code') return '코드가 맞지 않아요. 주최자에게 다시 확인해 주세요.'; if (c.includes('permission')) return '권한이 없어요. 조건을 확인해 주세요.'; if (c.includes('email-already')) return '이미 가입된 이메일이에요. 로그인해 주세요.'; if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return '이메일이나 비밀번호가 맞지 않아요.'; if (c.includes('weak-password')) return '비밀번호는 6자 이상이어야 해요.'; if (c.includes('invalid-email')) return '이메일 형식을 확인해 주세요.'; if (c.includes('popup-closed')) return '로그인 창이 닫혔어요.'; if (c.includes('network')) return '네트워크를 확인해 주세요.'; if (c.includes('requires-recent-login')) return '보안을 위해 다시 로그인한 뒤 탈퇴해 주세요. (로그아웃 → 로그인 → 탈퇴)'; if (c.includes('unauthorized-domain')) return '이 주소가 Firebase 승인된 도메인에 없어요. 배포 가이드 4단계를 확인해 주세요.'; return '문제가 생겼어요. 잠시 후 다시 시도해 주세요.'; };
 
 /* ---------- 상태 ---------- */
 let B = null;
+/* ---------- 학교 재학생 인증 (Firebase 메일 링크) ---------- */
+const SCH = { 'cau.ac.kr': '중앙대', 'ssu.ac.kr': '숭실대', 'snu.ac.kr': '서울대', 'yonsei.ac.kr': '연세대', 'korea.ac.kr': '고려대', 'skku.edu': '성균관대', 'hanyang.ac.kr': '한양대', 'khu.ac.kr': '경희대', 'sogang.ac.kr': '서강대', 'ewha.ac.kr': '이화여대', 'dongguk.edu': '동국대', 'konkuk.ac.kr': '건국대', 'hongik.ac.kr': '홍익대', 'hufs.ac.kr': '한국외대', 'uos.ac.kr': '서울시립대', 'sookmyung.ac.kr': '숙명여대', 'kookmin.ac.kr': '국민대', 'sejong.ac.kr': '세종대', 'gachon.ac.kr': '가천대' };
+const SV_PEND = 'matchin-sv-pending', SV_RES = 'matchin-sv-result';
+const schoolOfMail = e => { const m = String(e || '').toLowerCase().match(/@([a-z0-9.-]+\.(ac\.kr|edu))$/); if (!m) return null; const d = m[1]; const k = Object.keys(SCH).find(x => d === x || d.endsWith('.' + x)); return { domain: d, school: k ? SCH[k] : d.split('.')[0].toUpperCase() }; };
+const maskMail = e => String(e).replace(/^(.{2})[^@]*(@.*)$/, '$1***$2');
+let svAuth = null, svFns = null;
+async function svInit(){ if (svAuth) return; const [fns, cfg] = await Promise.all([import('./vendor/fb-auth.js'), import('./firebase-config.js?v=20261201c')]); svFns = fns; const app = fns.initializeApp(cfg.firebaseConfig, 'school-verify'); svAuth = fns.initializeAuth(app, { persistence: fns.inMemoryPersistence }); svAuth.languageCode = 'ko'; }
+const svLinkUrl = () => location.origin + location.pathname + '?sv=1';
+async function svSendLink(email){ await svInit(); await svFns.sendSignInLinkToEmail(svAuth, email, { url: svLinkUrl(), handleCodeInApp: true }); try { localStorage.setItem(SV_PEND, email); } catch (e) {} }
+async function svCompleteLink(email){ await svInit(); const href = location.href; if (!svFns.isSignInWithEmailLink(svAuth, href)) throw { code: 'sv-bad-link' };
+  await svFns.signInWithEmailLink(svAuth, email, href); await svFns.signOut(svAuth).catch(() => {});
+  const sc = schoolOfMail(email); const res = { school: sc.school, domain: sc.domain, email: maskMail(email), at: Date.now() };
+  try { localStorage.setItem(SV_RES, JSON.stringify(res)); localStorage.removeItem(SV_PEND); } catch (e) {}
+  history.replaceState(null, '', location.pathname); return res; }
+const svLinkInUrl = () => /[?&](apiKey|oobCode)=/.test(location.search) && /mode=signIn/.test(location.search);
+function svApply(uid, p){ let r = null; try { r = JSON.parse(localStorage.getItem(SV_RES) || 'null'); } catch (e) {} if (!r || !p || (p.sv && p.sv.at >= r.at)) return;
+  B.saveProfile(uid, { sv: r }).then(() => { try { localStorage.removeItem(SV_RES); } catch (e) {} toast(`${r.school} 재학생 인증 완료`); }).catch(e => console.warn(e)); }
+const svBadge = u => u && u.sv && u.sv.school ? `<span class="svb">${I('seal-check', 12, 'f')}${esc(u.sv.school)}</span>` : '';
 const S = {
   authUser: null, me: null, ready: false, users: {}, reviews: [], meets: [], ratings: [], used: 0,
   tab: 'home', stack: [{ s: 'home' }], sheet: null, err: '', draft: null, form: {}, feedF: 'all', meetF: 'all', mapMode: 'score', mapSel: null,
@@ -423,6 +441,17 @@ const screens = {
       <div class="chat" id="chatBox"><div class="sysm"><span>${esc(r.sub)}</span></div>${body}</div>
       <div class="cinput"><button type="button" class="pb" data-act="pickCard" aria-label="매장 공유">${I('plus', 24)}</button><input id="chat-in" placeholder="메시지 보내기" maxlength="500" value="${esc(S.chatDraft)}" autocomplete="off"><button type="button" class="sb" data-act="send" aria-label="보내기">${I('paper-plane-tilt', 20, 'f')}</button></div>`;
   },
+  school(){
+    const v = S.sv || (S.sv = { step: 'email' }), u = S.me || {};
+    if (u.sv && v.step !== 'need') return `${navBar('학교 인증')}<div class="scroll"><div class="pad" style="text-align:center;padding-top:40px"><span class="svbig">${I('seal-check', 44, 'f')}</span><div style="font-size:22px;font-weight:800;margin-top:14px">${esc(u.sv.school)} 재학생 인증 완료</div><p class="cap" style="margin-top:6px">${esc(u.sv.email || '')}</p><p class="cap2" style="margin-top:18px">프로필 닉네임 옆에 학교 배지가 붙어요.</p><button type="button" class="toggle" style="margin-top:18px" data-act="svRedo">다른 학교 메일로 다시 인증</button></div></div>`;
+    const sent = v.step === 'sent', need = v.step === 'need';
+    return `${navBar('학교 인증')}<div class="scroll"><div class="pad">
+      <div style="font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.35;margin-top:6px">${need ? '인증을 마무리할게요' : sent ? '메일함을 확인해 주세요' : '학교 이메일로<br>재학생 인증을 해 주세요'}</div>
+      <p class="cap" style="margin:8px 0 18px">${need ? '링크를 연 기기가 달라요. 인증을 요청한 학교 이메일을 한 번 더 적어 주세요.' : sent ? `<b>${esc(v.email)}</b>로 인증 링크를 보냈어요. 메일의 링크를 누르면 인증이 끝나요. 안 보이면 스팸함도 확인해 주세요.` : '학교 메일(@○○.ac.kr)로 인증 링크를 보내 드려요.'}</p>
+      ${sent ? '' : `<label class="admlbl" for="sv-email">학교 이메일</label><input class="inp" id="sv-email" type="email" inputmode="email" autocomplete="email" placeholder="예: jeongyun@cau.ac.kr" value="${esc(v.email || '')}">`}
+      ${errBox()}<p class="hint">학교 이메일은 인증에만 쓰고 공개되지 않아요. 프로필에는 학교 이름만 보여요.</p>
+    </div></div>${cta(need ? `<button type="button" class="btn pri" data-act="svFinish" ${S.busy ? 'disabled' : ''}>인증 완료하기</button>` : sent ? `<button type="button" class="btn" data-act="svResend" ${S.busy ? 'disabled' : ''}>메일 다시 보내기</button>` : `<button type="button" class="btn pri" data-act="svSend" ${S.busy ? 'disabled' : ''}>인증 메일 받기</button>`)}`;
+  },
   me(){
     const uid = me(), u = S.me || {}, s = statsOf(uid), g = gradeOf(uid), hist = histOf(uid), d = divIndex(hist), dw = divWeight(hist);
     const cnt = [1,2,3,4,5].map(n => hist.filter(x => x === n).length), mx = Math.max(1, ...cnt);
@@ -430,7 +459,8 @@ const screens = {
     const needVerify = S.authUser.provider === 'password' && !S.authUser.verified && B.mode !== 'local';
     return `${tabHead('<h1>마이</h1>')}<div class="scroll">
       ${needVerify ? `<div class="box" style="margin:4px 20px 6px;font-size:13.5px;line-height:1.55">${I('envelope-simple', 16, 'f', 'color:var(--acc);vertical-align:-3px')} <b>이메일 인증이 아직이에요.</b> ${esc(S.authUser.email)}로 보낸 링크를 눌러 주세요.<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="toggle" data-act="resendVerify">메일 다시 보내기</button><button type="button" class="toggle" data-act="checkVerify">인증했어요</button></div></div>` : ''}
-      <div class="prof">${av(uid, 'lg')}<div style="flex:1"><div class="row" style="gap:6px"><b style="font-size:20px">${esc(u.nickname)}</b>${gb(g)}</div><div class="cap" style="margin-top:3px">${esc(u.status || '')}${u.school ? ' · ' + esc(u.school) : ''}${u.area ? ' · ' + esc(u.area) : ''}</div></div><button type="button" class="toggle" data-act="editProfile">수정</button></div>
+      <div class="prof">${av(uid, 'lg')}<div style="flex:1"><div class="row" style="gap:6px"><b style="font-size:20px">${esc(u.nickname)}</b>${gb(g)}${svBadge(u)}</div><div class="cap" style="margin-top:3px">${esc(u.status || '')}${u.school ? ' · ' + esc(u.school) : ''}${u.area ? ' · ' + esc(u.area) : ''}</div></div><button type="button" class="toggle" data-act="editProfile">수정</button></div>
+      <div class="pad" style="padding-top:4px;padding-bottom:4px"><button type="button" class="opt svrow" data-act="goSchool"><span class="svic">${I('seal-check', 22, 'f')}</span><span style="flex:1;text-align:left"><b>학교 인증</b><span class="cap2">${u.sv ? `${esc(u.sv.school)} 재학생 인증 완료 · ${esc(u.sv.email || '')}` : '학교 이메일로 재학생 인증을 해 주세요'}</span></span>${I('caret-right', 18)}</button></div>
       <div class="stats"><div><b>${s.trustN ? '★' + f1(s.trust) : '–'}</b><span>신뢰 별점 ${s.trustN}건</span></div><div><b>${s.attended}회</b><span>모임 참여</span></div><div><b>${MONTHLY_FREE - S.used}회</b><span>이번 달 남은 참여</span></div></div>
       <div class="div"></div>
       <div class="pad"><div class="sec">등급</div>
@@ -680,6 +710,14 @@ const A = {
   reportOpen: d => { S.err = ''; S.sheet = { type: 'report', target: d.id, kind: d.type, reason: '' }; render(); },
   repReason: d => { S.sheet.reason = d.v; S.sheet.memo = val('rep-memo'); render(); },
   repSend: () => { const sh = S.sheet; if (!sh.reason) { S.err = '사유를 골라 주세요.'; return render(); } run(async () => { await B.report({ by: me(), type: sh.kind, target: sh.target, reason: sh.reason, memo: val('rep-memo').trim().slice(0, 300) }); S.sheet = null; }, '신고를 접수했어요'); },
+  goSchool: () => { S.err = ''; let pend = ''; try { pend = localStorage.getItem(SV_PEND) || ''; } catch (e) {} S.sv = { step: pend && !(S.me && S.me.sv) ? 'sent' : 'email', email: pend }; go({ s: 'school' }); },
+  svRedo: () => { S.sv = { step: 'email' }; S.me = { ...S.me, sv: null }; render(); },
+  svSend: () => { const e = val('sv-email').trim().toLowerCase(); S.sv.email = e; if (!schoolOfMail(e)) { S.err = '학교 이메일(@○○.ac.kr)을 적어 주세요.'; return render(); }
+    if (B.mode === 'local') { S.err = '체험 모드에서는 메일을 보낼 수 없어요.'; return render(); }
+    run(async () => { await svSendLink(e); S.sv = { step: 'sent', email: e }; track('school_verify_send'); }, '인증 메일을 보냈어요'); },
+  svResend: () => run(() => svSendLink(S.sv.email), '인증 메일을 다시 보냈어요'),
+  svFinish: () => { const e = (val('sv-email') || S.sv.email || '').trim().toLowerCase(); if (!schoolOfMail(e)) { S.err = '학교 이메일(@○○.ac.kr)을 적어 주세요.'; return render(); }
+    run(async () => { const r = await svCompleteLink(e); S.sv = { step: 'email' }; track('school_verify'); if (S.authUser && S.me) svApply(me(), S.me); else toast(`${r.school} 인증 확인 · 로그인하면 프로필에 반영돼요`); }); },
   resendVerify: () => run(() => B.resendVerify(), '인증 메일을 다시 보냈어요'),
   checkVerify: () => run(async () => { const ok = await B.reloadUser(); if (ok) { S.authUser = { ...S.authUser, verified: true }; } else throw { code: 'not-verified' }; }, '이메일 인증 완료'),
   withdraw: () => { const t = val('wd-confirm').trim(); if (t !== '탈퇴') { S.err = "확인란에 '탈퇴'라고 적어 주세요."; return render(); } run(async () => { await B.deleteAccount(me()); S.form = {}; }, '탈퇴했어요. 그동안 고마웠어요'); },
@@ -787,11 +825,14 @@ let unsubs = [];
 (async () => {
   try { B = await makeBackend(); const ck = B.checkin; B.checkin = async (...a) => { const r = await ck(...a); track('checkin'); return r; }; } catch (e) { $app.innerHTML = `<div class="emptyst" style="height:100%">${I('warning-circle', 40, 'd')}<b>서버에 연결하지 못했어요</b><span>firebase-config.js 설정을 확인해 주세요.</span></div>`; console.error(e); return; }
   if (B.mode === 'local') document.body.classList.add('local');
+  if (svLinkInUrl()) { let pend = ''; try { pend = localStorage.getItem(SV_PEND) || ''; } catch (e) {}
+    if (pend) svCompleteLink(pend).then(r => { toast(`${r.school} 재학생 인증 완료`); if (S.authUser && S.me) svApply(S.authUser.uid, S.me); render(); }).catch(e => { console.warn(e); history.replaceState(null, '', location.pathname + location.search.replace(/.*/, '')); toast(errText(e), true); });
+    else S.svNeedLater = true; }
   B.onAuth(u => {
     unsubs.forEach(f => f && f()); unsubs = []; S.authUser = u; S.me = null; S.ready = !u;
     if (u) {
       let gotProfile = false;
-      unsubs.push(B.watchProfile(u.uid, p => { S.me = p; if (!gotProfile) { gotProfile = true; S.ready = true; } render(); }));
+      unsubs.push(B.watchProfile(u.uid, p => { S.me = p; svApply(u.uid, p); if (S.svNeedLater && p) { S.svNeedLater = false; S.sv = { step: 'need', email: '' }; S.stack.push({ s: 'school' }); } if (!gotProfile) { gotProfile = true; S.ready = true; } render(); }));
       unsubs.push(B.watchUsers(list => { S.users = Object.fromEntries(list.map(x => [x.id, x])); render(); }));
       unsubs.push(B.watchReviews(list => { S.allReviews = list; S.reviews = list.filter(r => !r.hidden); render(); }));
       unsubs.push(B.watchMeets(list => { S.allMeets = list.map(m => ({ members: [], checkedIn: [], ...m })); S.meets = S.allMeets.filter(m => m.status !== 'hidden'); S.meetsLoaded = true; render(); }));

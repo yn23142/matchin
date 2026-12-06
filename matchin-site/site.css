@@ -498,3 +498,9 @@ body.adm #app{background:#F4F5F7}
 .admnav .badge{box-shadow:0 0 0 2px #191F28!important}
 .admx{white-space:nowrap}
 .admh small{display:block;font-size:12px;font-weight:500;color:var(--g500);margin-top:4px;letter-spacing:0}
+/* 학교 인증 */
+.svb{display:inline-flex;align-items:center;gap:3px;background:#EAF2FF;color:#2F6FE4;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700;margin-left:2px;white-space:nowrap}
+.svrow{background:#F3F7FF;border-color:#F3F7FF}
+.svic{width:40px;height:40px;border-radius:12px;background:#EAF2FF;color:#2F6FE4;display:grid;place-items:center;flex:none}
+.svbig{width:80px;height:80px;border-radius:50%;background:#EAF2FF;color:#2F6FE4;display:inline-grid;place-items:center}
+.admlbl{display:block;font-size:13px;font-weight:700;color:var(--g700);margin-bottom:6px}
