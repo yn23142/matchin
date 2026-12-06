@@ -81,6 +81,7 @@ const canJoin = () => P.left > 0 || P.trial;
 const dstr = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 const REPORT_REASONS = ['광고·협찬 의심', '허위·조작 후기', '욕설·비방·혐오', '개인정보 노출', '노쇼·불쾌한 행동', '기타'];
 const TAGS = ['신입생 환영', '복학생 환영', '밥약', '혼밥러 환영', '첫 모임', '저녁', '점심'];
+const SV_DEMO = '202612';
 const visMeets = () => { const sc = schoolOf(me()); return upcoming().filter(m => !m.campus || m.campus === sc || (m.members || []).includes(me())); };
 const CAMPUS_CAT = [['신입생 환영', '신입생', 'confetti', '#FFF1E8', '#E2561B', '새내기와 학교 앞 맛집 첫 탐방'], ['복학생 환영', '복학생', 'smiley', '#EAF2FF', '#2F6FE4', '돌아온 학생끼리 동네 다시 익히기'], ['밥약', '밥약', 'heart', '#FFEFF4', '#D6336C', '선후배 밥 약속을 모임으로'], ['혼밥러 환영', '혼밥러', 'bowl-food', '#EAF8F1', '#0FA97A', '혼자 먹던 사람끼리 한 끼']];
 const CAMPUS_SUB = [['all', '전체'], ['신입생 환영', '신입생 환영'], ['복학생 환영', '복학생 환영'], ['밥약', '밥약'], ['혼밥러 환영', '혼밥러']];
@@ -447,9 +448,9 @@ const screens = {
       <p class="cap" style="margin:8px 0 18px">같은 학교 학생끼리만 열리는 모임에 참여할 수 있어요.</p>
       <label class="admlbl" for="sv-email">학교 이메일</label>
       <input class="inp" id="sv-email" type="email" inputmode="email" placeholder="예: jeongyun@cau.ac.kr" value="${esc(v.email || '')}" ${v.step === 'code' ? 'disabled' : ''}>
-      ${v.step === 'code' ? `<div class="demo" style="margin-top:14px">${I('info', 16, 'f')}<span>프로토타입이라 메일 대신 여기에 코드를 보여 드려요: <b style="letter-spacing:.15em">${v.code}</b></span></div>
+      ${v.step === 'code' ? `<div class="demo svdemo" style="margin-top:14px">${I('info', 16, 'f')}<span style="flex:1">시안 데모라 메일 대신 고정 코드를 써요<br><b style="letter-spacing:.18em;font-size:17px">${SV_DEMO}</b></span><button type="button" class="toggle" data-act="svCopy">복사</button></div>
       <label class="admlbl" for="sv-code" style="display:block;margin-top:16px">인증 코드 6자리</label>
-      <input class="inp" id="sv-code" inputmode="numeric" maxlength="6" style="font-size:26px;font-weight:800;letter-spacing:.35em;text-align:center" placeholder="······">` : ''}
+      <input class="inp" id="sv-code" inputmode="numeric" maxlength="6" style="font-size:26px;font-weight:800;letter-spacing:.35em;text-align:center" placeholder="······" autocomplete="one-time-code">` : ''}
       ${errBox()}<p class="hint">학교 이메일은 인증에만 쓰고 공개되지 않아요.</p>
     </div></div>${cta(v.step === 'code' ? `<button type="button" class="btn pri" data-act="svCheck">인증하기</button>` : `<button type="button" class="btn pri" data-act="svSend">인증 코드 받기</button>`)}`;
   },
@@ -910,8 +911,9 @@ const A = {
   ccampus: d => { S.form.campus = !!d.v; render(); },
   goSchool: d => { S.err = ''; S.sv = { step: SV ? 'done' : 'email', meet: d && d.id || null, code: '', email: '' }; go({ s: 'school' }); },
   svSend: () => { const e = val('sv-email').trim().toLowerCase(); const m = e.match(/^[^@\s]+@([a-z0-9.-]+\.(ac\.kr|edu))$/); if (!m) { S.err = '학교 이메일(@○○.ac.kr)을 적어 주세요.'; return render(); }
-    S.sv.email = e; S.sv.school = SCH[m[1]] || m[1].split('.')[0].toUpperCase(); S.sv.code = String(Math.floor(100000 + Math.random() * 900000)); S.sv.step = 'code'; S.err = ''; render(); },
-  svCheck: () => { if (val('sv-code').trim() !== S.sv.code) { S.err = '코드가 맞지 않아요.'; return render(); }
+    S.sv.email = e; S.sv.school = SCH[m[1]] || m[1].split('.')[0].toUpperCase(); S.sv.code = SV_DEMO; S.sv.step = 'code'; S.err = ''; render(); },
+  svCopy: () => { const done = () => toast('코드를 복사했어요 · 아래 칸에 붙여넣기 하세요'); try { navigator.clipboard.writeText(SV_DEMO).then(done, () => { const i = document.getElementById('sv-code'); if (i) i.value = SV_DEMO; toast('코드를 채워 넣었어요'); }); } catch (e) { const i = document.getElementById('sv-code'); if (i) i.value = SV_DEMO; } },
+  svCheck: () => { if (val('sv-code').replace(/\D/g, '') !== SV_DEMO) { S.err = '코드가 맞지 않아요.'; return render(); }
     const v = { school: S.sv.school, email: S.sv.email.replace(/^(.{2}).*(@.*)$/, '$1***$2'), at: Date.now() }; try { localStorage.setItem(SVKEY, JSON.stringify(v)); } catch (e) {} SV = v; S.svDone = v; S.sv.step = 'done'; S.err = ''; track('school_verify'); render(); toast(`${v.school} 학생 인증 완료`); },
   svBackToMeet: () => { const id = S.sv.meet; S.stack.pop(); render(true); },
   ctag: d => { const t = S.form.tags, i = t.indexOf(d.v); if (i >= 0) t.splice(i, 1); else t.push(d.v); render(); },

@@ -600,3 +600,4 @@ button.pass{display:block;font:inherit;cursor:pointer}
 .mpin .mcnt{margin-left:4px;background:#fff;color:#6D4AFF;border-radius:999px;font-size:11px;font-weight:800;padding:0 6px;line-height:17px}
 .ctagb{display:flex;gap:10px;align-items:center;background:var(--cb);border-radius:14px;padding:12px;margin:4px 0 10px}
 .ctagb b{display:block;font-size:14.5px;color:var(--cf)}
+.svdemo{display:flex;align-items:center;gap:10px}
