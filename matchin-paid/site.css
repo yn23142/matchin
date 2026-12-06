@@ -570,3 +570,12 @@ button.pass{display:block;font:inherit;cursor:pointer}
 .alab.u{color:#9A8F7A;font-size:11px}
 .svb{display:inline-flex;align-items:center;gap:3px;background:#EAF2FF;color:#2F6FE4;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700;margin-left:4px;white-space:nowrap}
 .chip.sv{background:#EAF2FF;color:#2F6FE4}
+.campus{margin:14px 20px 4px;padding:14px;border-radius:18px;background:#EAF2FF}
+.campus b{font-size:15px}
+.cpi{width:40px;height:40px;border-radius:12px;background:#2F6FE4;color:#fff;display:grid;place-items:center;flex:none}
+.subf{display:flex;gap:6px;margin-top:12px;overflow-x:auto}
+.subf button{flex:none;border:1px solid #C9DBFA;background:#fff;color:#2F6FE4;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.subf button.on{background:#2F6FE4;border-color:#2F6FE4;color:#fff}
+.subf small{opacity:.75;font-weight:600}
+.lockp{display:flex;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:#fff;font-size:13px;color:var(--g700)}
+.lockp svg{color:#2F6FE4;flex:none}

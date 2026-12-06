@@ -1,9 +1,9 @@
-import { ICONS } from './vendor/icons.js?v=paid-demo6';
-import { GEO } from './geo.js?v=paid-demo6';
-import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=paid-demo6';
-import { makeBackend, monthKey } from './backend.js?v=paid-demo6';
+import { ICONS } from './vendor/icons.js?v=paid-demo9';
+import { GEO } from './geo.js?v=paid-demo9';
+import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=paid-demo9';
+import { makeBackend, monthKey } from './backend.js?v=paid-demo9';
 import { toString as qrSvg } from './vendor/qrcode.js';
-import { searchPlaces, placesReady } from './places.js?v=paid-demo6';
+import { searchPlaces, placesReady } from './places.js?v=paid-demo9';
 
 /* ---------- 기본 도구 ---------- */
 const $app = document.getElementById('app');
@@ -80,7 +80,8 @@ const svBadge = uid => { const sc = schoolOf(uid); return sc ? `<span class="svb
 const canJoin = () => P.left > 0 || P.trial;
 const dstr = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 const REPORT_REASONS = ['광고·협찬 의심', '허위·조작 후기', '욕설·비방·혐오', '개인정보 노출', '노쇼·불쾌한 행동', '기타'];
-const TAGS = ['신입생 환영', '복학생 환영', '혼밥러 환영', '첫 모임', '저녁', '점심'];
+const TAGS = ['신입생 환영', '복학생 환영', '밥약', '혼밥러 환영', '첫 모임', '저녁', '점심'];
+const CAMPUS_SUB = [['all', '전체'], ['신입생 환영', '신입생 환영'], ['복학생 환영', '복학생 환영'], ['밥약', '밥약'], ['혼밥러 환영', '혼밥러']];
 
 /* ---------- 계산 ---------- */
 const histOf = uid => S.reviews.filter(r => r.uid === uid).map(r => r.s);
@@ -360,12 +361,20 @@ const screens = {
       : `<div class="pad" style="margin-top:24px">${empty('note-pencil', '아직 후기가 없어요', '이 매장의 첫 후기를 남겨 주세요')}</div>`}</div>`;
   },
   meets(){
-    const used = S.used, ms = upcoming().filter(m => S.meetF === 'all' || (S.meetF === 'mine' ? (m.members || []).includes(me()) : S.meetF === 'campus' ? !!m.campus && (!schoolOf(me()) || m.campus === schoolOf(me())) : (m.tags || []).includes(S.meetF)));
-    const F = [['all', '전체'], ['mine', '내 모임'], ['campus', '우리 학교'], ['신입생 환영', '신입생 환영'], ['복학생 환영', '복학생 환영'], ['혼밥러 환영', '혼밥러 환영']];
+    const sc = schoolOf(me()), cs = S.campusF || 'all';
+    const ms = upcoming().filter(m => (!m.campus || m.campus === sc || (m.members || []).includes(me())) && (S.meetF === 'all' || (S.meetF === 'mine' ? (m.members || []).includes(me()) : S.meetF === 'campus' ? !!sc && m.campus === sc && (cs === 'all' || (m.tags || []).includes(cs)) : (m.tags || []).includes(S.meetF))));
+    const F = [['all', '전체'], ['mine', '내 모임'], ['campus', '우리 학교']];
+    const campusAll = upcoming().filter(m => m.campus && (!sc || m.campus === sc));
+    const campusHead = S.meetF !== 'campus' ? '' : `<div class="campus">
+        <div class="row" style="gap:10px"><span class="cpi">${I('seal-check', 22, 'f')}</span><div style="flex:1;min-width:0"><b>${sc ? esc(sc) + ' 학생 모임' : '우리 학교 학생 모임'}</b><div class="cap2">${sc ? `학교 인증한 학생끼리만 열려요 · ${campusAll.length}개` : '학교 인증을 하면 우리 학교 학생끼리만 모일 수 있어요'}</div></div>${sc ? '' : `<button type="button" class="toggle" data-act="goSchool">인증하기</button>`}</div>
+        ${sc ? '' : `<div class="lockp">${I('lock-simple', 18, 'f')}<span>재학생 인증 후에 <b>신입생 · 복학생 · 밥약 · 혼밥러</b> 모임이 열려요</span></div>`}
+        <div class="subf" ${sc ? '' : 'style="opacity:.45;pointer-events:none"'}>${CAMPUS_SUB.map(([k, n]) => `<button type="button" class="${cs === k ? 'on' : ''}" data-act="campusF" data-v="${esc(k)}">${n}${k === 'all' ? '' : ` <small>${campusAll.filter(m => (m.tags || []).includes(k)).length}</small>`}</button>`).join('')}</div>
+      </div>`;
     return `${tabHead('<h1>모임</h1>', `<button type="button" class="ib" data-act="go" data-s="create" aria-label="모임 열기">${I('plus', 24)}</button>`)}<div class="scroll">
       ${passCard()}
       <div class="filters" style="margin-top:18px">${F.map(([k, n]) => `<button type="button" class="${S.meetF === k ? 'on' : ''}" data-act="meetF" data-v="${esc(k)}">${n}</button>`).join('')}</div>
-      ${ms.map(meetCard).join('') || `<div class="pad" style="margin-top:20px">${empty('users-three', '예정된 모임이 없어요', '가고 싶은 맛집이 있다면 직접 열어 보세요. 신입생·복학생 환영 모임도 좋아요.', `<button type="button" class="btn pri" style="width:auto;padding:12px 22px" data-act="go" data-s="create">모임 열기</button>`)}</div>`}
+      ${campusHead}
+      ${S.meetF === 'campus' && !sc ? `<div class="pad" style="margin-top:14px"><button type="button" class="btn pri" data-act="goSchool">${I('seal-check', 18, 'f')} 학교 인증하고 우리 학교 모임 보기</button></div>` : ms.map(meetCard).join('') || `<div class="pad" style="margin-top:20px">${empty('users-three', '예정된 모임이 없어요', '가고 싶은 맛집이 있다면 직접 열어 보세요. 신입생·복학생 환영 모임도 좋아요.', `<button type="button" class="btn pri" style="width:auto;padding:12px 22px" data-act="go" data-s="create">모임 열기</button>`)}</div>`}
       <div class="pad" style="margin-top:14px"><button type="button" class="opt" data-act="go" data-s="create" style="background:var(--g50);border-color:var(--g50)"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:var(--accs);color:var(--acc)">${I('chef-hat', 22, 'd')}</span><span style="flex:1"><b>나도 모임 열기</b><span class="cap2">주최는 무료 · 체크인 1명당 ${won(HOST_PAY)} 정산</span></span>${I('caret-right', 18)}</button></div>
     </div>${tabbar()}`;
   },
@@ -818,7 +827,7 @@ const A = {
   back, tab: d => tab(d.t),
   go: d => { S.storeQ = ''; if (d.s === 'write') S.draft = newDraft('s3'); if (d.s === 'dineReview') S.draft = newDraft(M(d.id).store, d.id); if (d.s === 'create' || d.s === 'rate') S.form = {}; go({ s: d.s, id: d.id }); },
   writeHere: d => { S.storeQ = ''; S.draft = newDraft(d.id); go({ s: 'write' }); },
-  feedF: d => { S.feedF = d.v; render(); }, meetF: d => { S.meetF = d.v; render(); },
+  feedF: d => { S.feedF = d.v; render(); }, meetF: d => { S.meetF = d.v; S.campusF = 'all'; render(); }, campusF: d => { S.campusF = d.v; render(); },
   mapMode: d => { S.mapMode = d.v; render(); }, mapHome: () => mapHome(),
   authMode: d => { S.auth.mode = d.v; S.err = ''; render(); },
   google: () => { S.auth.busy = true; render(); B.signInGoogle().catch(e => { S.err = errText(e); }).finally(() => { S.auth.busy = false; render(); }); },
