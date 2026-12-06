@@ -1,5 +1,5 @@
 // 데이터 저장소: Firebase(실서비스) 또는 이 브라우저 안의 체험 모드(localStorage)
-import { firebaseConfig } from './firebase-config.js?v=paid-demo5';
+import { firebaseConfig } from './firebase-config.js?v=paid-demo6';
 
 export const monthKey = (t = Date.now()) => { const d = new Date(t); return d.getUTCFullYear() * 100 + (d.getUTCMonth() + 1); };
 
@@ -105,11 +105,11 @@ function seedDemo(){
   const at = (d, h) => { const t = new Date(now + d * day); t.setHours(h, 0, 0, 0); return t.getTime(); };
   const users = {
     me: { nickname: '정윤', status: '재학생', school: '중앙대', area: '흑석', cats: ['국밥', '곱창', '중식'], agreed: true, createdAt: now - 40 * day },
-    u1: { nickname: '흑석곱창러', status: '재학생', school: '중앙대', area: '흑석', cats: ['곱창', '고기'], createdAt: now - 90 * day },
+    u1: { nickname: '흑석곱창러', status: '재학생', school: '중앙대', sv: '중앙대', area: '흑석', cats: ['곱창', '고기'], createdAt: now - 90 * day },
     u2: { nickname: '노량진회장님', status: '졸업생·직장인', area: '노량진', cats: ['회'], createdAt: now - 80 * day },
-    u3: { nickname: '국밥한그릇', status: '복학생', school: '중앙대', area: '상도', cats: ['국밥'], createdAt: now - 70 * day },
-    u4: { nickname: '짬뽕탐험대', status: '재학생', school: '숭실대', area: '상도', cats: ['중식'], createdAt: now - 60 * day },
-    u5: { nickname: '새내기밥친구', status: '신입생', school: '중앙대', area: '흑석', cats: ['분식', '고기'], createdAt: now - 20 * day },
+    u3: { nickname: '국밥한그릇', status: '복학생', school: '중앙대', sv: '중앙대', area: '상도', cats: ['국밥'], createdAt: now - 70 * day },
+    u4: { nickname: '짬뽕탐험대', status: '재학생', school: '숭실대', sv: '숭실대', area: '상도', cats: ['중식'], createdAt: now - 60 * day },
+    u5: { nickname: '새내기밥친구', status: '신입생', school: '중앙대', sv: '중앙대', area: '흑석', cats: ['분식', '고기'], createdAt: now - 20 * day },
     u6: { nickname: '맛지기민수', status: '졸업생·직장인', area: '흑석', cats: ['고기', '국밥', '회'], createdAt: now - 120 * day }
   };
   const R = (uid, st, s, t, v, crit, kw, menu, extra = {}) => ({ uid, st, s, t, v, meet: null, crit, kw, menu, visit: { with: v === 'dine' ? 'MATCHIN 모임' : '친구', spend: '1~2만 원' }, revisit: s >= 4 ? 2 : s === 3 ? 1 : 0, photo: '', ...extra });
@@ -156,8 +156,8 @@ function seedDemo(){
   const meets = {
     m1: { host: 'u1', store: 's6', title: '중대양곱창 모듬한판 깨기', startAt: at(2, 19), cap: 6, rsvBy: '주최자가 네이버 예약', tags: ['저녁', '첫 모임'], intro: intro('곱창집 30곳 기록 중', '양·대창', '볶음밥 꼭'), members: ['u1', 'u3', 'u5'], checkedIn: [], status: 'open', createdAt: now - 2 * day },
     m2: { host: 'u2', store: 's8', title: '노량진 방어 제철 모임', startAt: at(4, 18), cap: 8, rsvBy: '현장 상차림', tags: ['저녁'], intro: intro('수산시장 매주 감', '방어·대방어', '초장집 매운탕'), members: ['u2', 'u6', 'u4', 'u1', 'u5', 'u3'], checkedIn: [], status: 'open', createdAt: now - 3 * day },
-    m3: { host: 'u5', store: 's4', title: '신입생 환영 · 엉터리생고기', startAt: at(6, 19), cap: 6, rsvBy: '주최자가 캐치테이블 예약', tags: ['신입생 환영', '저녁'], intro: intro('입학하고 맛집 찾는 중', '고기', '항정살'), members: ['u5'], checkedIn: [], status: 'open', createdAt: now - day },
-    m4: { host: 'u3', store: 's3', title: '복학생 점심 국밥 투어', startAt: at(9, 12), cap: 4, rsvBy: '바로 입장', tags: ['복학생 환영', '점심'], intro: intro('국밥 지도 만드는 중', '순댓국', '모둠순대'), members: ['u3', 'u6'], checkedIn: [], status: 'open', createdAt: now - day },
+    m3: { host: 'u5', store: 's4', campus: '중앙대', title: '신입생 환영 · 엉터리생고기', startAt: at(6, 19), cap: 6, rsvBy: '주최자가 캐치테이블 예약', tags: ['신입생 환영', '저녁'], intro: intro('입학하고 맛집 찾는 중', '고기', '항정살'), members: ['u5'], checkedIn: [], status: 'open', createdAt: now - day },
+    m4: { host: 'u3', store: 's3', title: '복학생 점심 국밥 투어', startAt: at(9, 12), cap: 4, rsvBy: '바로 입장', tags: ['복학생 환영', '혼밥러 환영', '점심'], intro: intro('국밥 지도 만드는 중', '순댓국', '모둠순대'), members: ['u3', 'u6'], checkedIn: [], status: 'open', createdAt: now - day },
     m5: { host: 'me', store: 's1', title: '진상천 짬뽕 번개', startAt: now - 5 * day, cap: 5, rsvBy: '주최자가 네이버 예약', tags: ['저녁'], intro: intro('중식 노포 찾는 중', '짬뽕', '짜춘결'), members: ['me', 'u4', 'u1', 'u2', 'u5'], checkedIn: ['me', 'u4', 'u1', 'u2', 'u5'], status: 'open', createdAt: now - 8 * day },
     m6: { host: 'me', store: 's2', title: '시험 끝! 장독대 김볶 번개', startAt: now + 40 * 60e3, cap: 4, rsvBy: '바로 입장', tags: ['저녁', '번개'], intro: intro('흑석 밥집 기록 중', '김치볶음밥', '항정살김볶'), members: ['me', 'u4', 'u2'], checkedIn: ['me'], status: 'open', createdAt: now - day },
     m7: { host: 'u4', store: 's1', title: '진상천 짜춘결 원정대', startAt: now - 15 * 60e3, cap: 5, rsvBy: '주최자가 네이버 예약', tags: ['저녁'], intro: intro('중식 노포 투어', '짬뽕', '짜춘결'), members: ['u4', 'me', 'u1', 'u6'], checkedIn: ['u4', 'u1'], status: 'open', createdAt: now - 2 * day },
@@ -185,7 +185,7 @@ function seedDemo(){
 
 // ---------- 체험 모드: 이 브라우저에만 저장 ----------
 function localBackend(){
-  const KEY = 'matchin-paid-proto-v4';
+  const KEY = 'matchin-paid-proto-v5';
   let D; try { D = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   D = D || seedDemo();
   const subs = new Set();

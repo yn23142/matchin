@@ -1,5 +1,5 @@
 // 실제 장소 검색 (카카오 로컬). 키가 없으면 null을 돌려주고, 앱은 기본 매장 목록으로 대신 찾아요.
-import { kakaoJsKey } from './firebase-config.js?v=paid-demo5';
+import { kakaoJsKey } from './firebase-config.js?v=paid-demo6';
 
 let loading = null;
 export const placesReady = () => !!kakaoJsKey;

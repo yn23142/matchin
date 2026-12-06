@@ -1,9 +1,9 @@
-import { ICONS } from './vendor/icons.js?v=paid-demo5';
-import { GEO } from './geo.js?v=paid-demo5';
-import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=paid-demo5';
-import { makeBackend, monthKey } from './backend.js?v=paid-demo5';
+import { ICONS } from './vendor/icons.js?v=paid-demo6';
+import { GEO } from './geo.js?v=paid-demo6';
+import { GRADES, VER, MONTHLY_FREE, divIndex, divWeight, CRIT, LV3, VISIT, REVISIT, STORES0, CATS, NEAR, STATIONS } from './data.js?v=paid-demo6';
+import { makeBackend, monthKey } from './backend.js?v=paid-demo6';
 import { toString as qrSvg } from './vendor/qrcode.js';
-import { searchPlaces, placesReady } from './places.js?v=paid-demo5';
+import { searchPlaces, placesReady } from './places.js?v=paid-demo6';
 
 /* ---------- 기본 도구 ---------- */
 const $app = document.getElementById('app');
@@ -71,6 +71,12 @@ const PKEY = 'matchin-paid-plan-v1';
 const P = (() => { try { return JSON.parse(localStorage.getItem(PKEY)) || null; } catch (e) { return null; } })() || { plan: null, left: 0, renew: null, trial: true, cancelAt: null, org: '', history: [] };
 const savePlan = () => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (e) {} };
 const credits = () => P.left;
+// 학교 인증 (시안: 메일 대신 화면에 코드 표시, 이 브라우저에만 저장)
+const SVKEY = 'matchin-paid-school-v1';
+let SV = (() => { try { return JSON.parse(localStorage.getItem(SVKEY)) || null; } catch (e) { return null; } })();
+const SCH = { 'cau.ac.kr': '중앙대', 'ssu.ac.kr': '숭실대', 'snu.ac.kr': '서울대', 'korea.ac.kr': '고려대', 'yonsei.ac.kr': '연세대', 'skku.edu': '성균관대', 'khu.ac.kr': '경희대', 'hanyang.ac.kr': '한양대' };
+const schoolOf = uid => uid === me() ? (SV && SV.school) || '' : ((S.users[uid] || {}).sv || '');
+const svBadge = uid => { const sc = schoolOf(uid); return sc ? `<span class="svb">${I('seal-check', 13, 'f')}${esc(sc)} 인증</span>` : ''; };
 const canJoin = () => P.left > 0 || P.trial;
 const dstr = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 const REPORT_REASONS = ['광고·협찬 의심', '허위·조작 후기', '욕설·비방·혐오', '개인정보 노출', '노쇼·불쾌한 행동', '기타'];
@@ -182,7 +188,7 @@ function meetCard(m){
   const label = m.status === 'cancelled' ? '취소됨' : past ? '지난 모임' : joined ? (m.host === me() ? '내가 주최' : '참여 중') : full ? '마감' : (m.cap - n <= 2 ? `${m.cap - n}자리 남음` : '');
   return `<button type="button" class="meet" data-act="go" data-s="meet" data-id="${m.id}">
     <span class="mt">${thumb(st, 84, 16)}<span class="dt">${when(m.startAt).split(' ')[0]}</span></span>
-    <span class="in"><span class="row" style="gap:5px">${label ? `<span class="chip ${joined ? 'dark' : 'acc'}">${label}</span>` : ''}${(m.tags || []).slice(0, 2).map(t => `<span class="chip">${esc(t)}</span>`).join('')}</span>
+    <span class="in"><span class="row" style="gap:5px">${label ? `<span class="chip ${joined ? 'dark' : 'acc'}">${label}</span>` : ''}${m.campus ? `<span class="chip sv">${esc(m.campus)}만</span>` : ''}${(m.tags || []).slice(0, m.campus ? 1 : 2).map(t => `<span class="chip">${esc(t)}</span>`).join('')}</span>
       <span class="t" style="display:block">${esc(m.title)}</span>
       <span class="cap" style="display:block">${when(m.startAt)} · ${esc(st.name)}</span>
       <span class="row" style="margin-top:8px;gap:6px">${av(m.host, 'sm')}<span style="font-size:13px;font-weight:600">${esc(nick(m.host))}</span>${gb(gradeOf(m.host))}<span class="sp"></span><span class="cap2" style="font-weight:600;color:var(--g700)">${n}/${m.cap}</span><span class="seat"><b style="width:${n / m.cap * 100}%"></b></span></span></span></button>`;
@@ -354,8 +360,8 @@ const screens = {
       : `<div class="pad" style="margin-top:24px">${empty('note-pencil', '아직 후기가 없어요', '이 매장의 첫 후기를 남겨 주세요')}</div>`}</div>`;
   },
   meets(){
-    const used = S.used, ms = upcoming().filter(m => S.meetF === 'all' || (S.meetF === 'mine' ? (m.members || []).includes(me()) : (m.tags || []).includes(S.meetF)));
-    const F = [['all', '전체'], ['mine', '내 모임'], ['신입생 환영', '신입생 환영'], ['복학생 환영', '복학생 환영']];
+    const used = S.used, ms = upcoming().filter(m => S.meetF === 'all' || (S.meetF === 'mine' ? (m.members || []).includes(me()) : S.meetF === 'campus' ? !!m.campus && (!schoolOf(me()) || m.campus === schoolOf(me())) : (m.tags || []).includes(S.meetF)));
+    const F = [['all', '전체'], ['mine', '내 모임'], ['campus', '우리 학교'], ['신입생 환영', '신입생 환영'], ['복학생 환영', '복학생 환영'], ['혼밥러 환영', '혼밥러 환영']];
     return `${tabHead('<h1>모임</h1>', `<button type="button" class="ib" data-act="go" data-s="create" aria-label="모임 열기">${I('plus', 24)}</button>`)}<div class="scroll">
       ${passCard()}
       <div class="filters" style="margin-top:18px">${F.map(([k, n]) => `<button type="button" class="${S.meetF === k ? 'on' : ''}" data-act="meetF" data-v="${esc(k)}">${n}</button>`).join('')}</div>
@@ -377,18 +383,19 @@ const screens = {
     else if (joined) btn = `<button type="button" class="btn soft" data-act="go" data-s="room" data-id="${id}">모임 대화방 열기</button>`;
     else if (past) btn = `<button type="button" class="btn" disabled>지난 모임이에요</button>`;
     else if (n >= m.cap) btn = `<button type="button" class="btn" disabled>마감됐어요</button>`;
+    else if (m.campus && schoolOf(me()) !== m.campus) { btn = `<button type="button" class="btn pri" data-act="goSchool" data-id="${id}">${I('seal-check', 18, 'f')} 학교 인증하고 참여하기</button>`; meta = `<span class="cap2">참여 조건</span><b>${esc(m.campus)} 인증</b>`; }
     else if (P.left > 0) { btn = `<button type="button" class="btn pri" data-act="join" data-id="${id}">회원권 1회로 참여하기</button>`; meta = `<span class="cap2">${esc(PLANS[P.plan].name)}</span><b>${P.left}회 남음</b>`; }
     else if (P.trial) { btn = `<button type="button" class="btn pri" data-act="join" data-id="${id}">첫 모임 무료로 참여하기</button>`; meta = `<span class="cap2">처음이라면</span><b>1회 무료</b>`; }
     else { btn = `<button type="button" class="btn pri" data-act="goPlans" data-id="${id}">회원권 받고 참여하기</button>`; meta = `<span class="cap2">회원권</span><b>0회</b>`; }
     const code = S.code[id];
     return `<div class="scroll">${hero(st, when(m.startAt))}<button type="button" class="ib float" data-act="back" aria-label="뒤로">${I('caret-left', 22)}</button>
-      <div class="pad"><div class="row" style="gap:5px;margin-top:16px;flex-wrap:wrap"><span class="chip acc">회원권 1회</span><span class="chip">${esc(st.cat)}</span>${(m.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join('')}${joined ? `<span class="chip dark">${host ? '내가 주최' : '참여 중'}</span>` : ''}</div>
+      <div class="pad"><div class="row" style="gap:5px;margin-top:16px;flex-wrap:wrap"><span class="chip acc">회원권 1회</span>${m.campus ? `<span class="chip sv">${I('seal-check', 12, 'f')} ${esc(m.campus)} 학생만</span>` : ''}<span class="chip">${esc(st.cat)}</span>${(m.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join('')}${joined ? `<span class="chip dark">${host ? '내가 주최' : '참여 중'}</span>` : ''}</div>
         <div class="ttl" style="margin-top:10px">${esc(m.title)}</div>
         <div class="info"><div>${I('calendar-blank', 20, 'd')}${when(m.startAt)}</div><button type="button" data-act="go" data-s="store" data-id="${st.id}" style="border:0;background:none;padding:0;display:flex;gap:10px;align-items:center;font-size:15px;color:var(--g700);text-align:left">${I('map-pin', 20, 'd', 'color:var(--g400)')}${esc(st.name)} · ${esc(st.area)} ${I('caret-right', 14)}</button><div>${I('users-three', 20, 'd')}${n} / ${m.cap}명 · 체크인 ${chk.length}명 · 식비는 현장에서 각자</div><div>${I('calendar-check', 20, 'd')}좌석: ${esc(m.rsvBy)}</div></div>
         ${host && !cancelled ? `<div class="box" style="margin-top:14px"><div class="row"><b>체크인 QR · 코드</b><span class="sp"></span>${code ? `<span style="font-size:26px;font-weight:800;letter-spacing:.2em;color:var(--acc)">${esc(code)}</span>` : `<button type="button" class="toggle" data-act="showCode" data-id="${id}">QR·코드 보기</button>`}</div>${code ? `<div class="qrbox">${S.qr[id] || '<span class="cap2">QR 만드는 중…</span>'}</div>` : ''}<p class="hint" style="margin-top:6px">현장에서 참가자가 휴대폰 카메라로 QR을 비추면 바로 체크인돼요. QR이 안 되면 4자리 코드를 불러 주세요. 단톡방 등에 올리지 마세요. 주최자도 체크인해야 동석 후기를 쓸 수 있어요.</p>${!checked && inWindow(m) ? `<button type="button" class="btn line" style="margin-top:10px" data-act="hostCheckin" data-id="${id}">나도 체크인</button>` : ''}</div>` : ''}
         ${joined ? `<button type="button" class="opt" data-act="go" data-s="room" data-id="${id}" style="margin-top:14px"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:#EFEAFF;color:#6D4AFF">${I('chats-circle', 22, 'd')}</span><span style="flex:1"><b>모임 대화방</b><span class="cap2">참여자끼리만 보여요</span></span>${I('caret-right', 18)}</button>` : `<div class="box" style="margin-top:14px;display:flex;gap:10px;align-items:center">${I('lock-simple', 20, 'd', 'color:var(--g500)')}<span class="cap" style="font-size:13.5px">참여하면 모임 대화방이 열려요</span></div>`}</div>
       <div class="div"></div>
-      <div class="pad"><div class="sec">주최자</div><div class="host">${av(m.host, 'lg')}<div style="flex:1"><div class="row" style="gap:6px"><b style="font-size:16px">${esc(nick(m.host))}</b>${gb(gradeOf(m.host))}</div><div class="cap" style="margin-top:3px">${(() => { const t = trustOf(m.host); const u = S.users[m.host] || {}; return `${esc(u.status || '')}${u.school ? ' · ' + esc(u.school) : ''}${t.n >= 3 ? ` · 신뢰 별점 ★${f1(t.avg)} (${t.n})` : ' · 신규 주최자'}`; })()}</div></div></div></div>
+      <div class="pad"><div class="sec">주최자</div><div class="host">${av(m.host, 'lg')}<div style="flex:1"><div class="row" style="gap:6px"><b style="font-size:16px">${esc(nick(m.host))}</b>${gb(gradeOf(m.host))}${svBadge(m.host)}</div><div class="cap" style="margin-top:3px">${(() => { const t = trustOf(m.host); const u = S.users[m.host] || {}; return `${esc(u.status || '')}${u.school ? ' · ' + esc(u.school) : ''}${t.n >= 3 ? ` · 신뢰 별점 ★${f1(t.avg)} (${t.n})` : ' · 신규 주최자'}`; })()}</div></div></div></div>
       <div class="div"></div>
       <div class="pad"><div class="sec">미식 소개서</div><dl class="dl"><dt>최근</dt><dd>${esc(m.intro && m.intro.recent)}</dd><dt>좋아하는 것</dt><dd>${esc(m.intro && m.intro.fav)}</dd><dt>꼭 먹을 것</dt><dd>${esc(m.intro && m.intro.must)}</dd></dl>
         <div class="pledge">${I('shield-check', 18, 'f')}주최자 서약 · 매장에서 대가를 받지 않았어요</div></div>
@@ -413,6 +420,26 @@ const screens = {
       <button type="button" class="btn line" data-act="checkin" data-id="${id}" style="margin-top:10px">코드로 체크인</button>
       <p class="hint">같은 자리에 있었다는 증거예요. 체크인하면 이 모임에서 쓰는 후기가 <b>동석 인증 ×1.5</b>로 반영돼요. 모임 30분 전부터 5시간 뒤까지 가능해요.</p>${errBox()}
     </div></div>`;
+  },
+  school(){
+    const v = S.sv || { step: 'email' }, done = SV || S.svDone;
+    if (v.step === 'done' && done) return `${navBar('학교 인증')}<div class="scroll" style="padding-bottom:130px"><div class="pad" style="text-align:center;padding-top:30px">
+      <div class="okc" style="background:#2F6FE4">${I('seal-check', 42, 'f')}</div>
+      <div style="font-size:24px;font-weight:800;margin-top:20px;letter-spacing:-.03em">${esc(done.school)} 학생 인증 완료</div>
+      <p class="cap" style="margin-top:6px">${esc(done.email || '')}</p>
+      <div class="nsteps" style="margin-top:24px">${[['users-three', '우리 학교 모임 참여', `'${esc(done.school)} 학생만' 모임에 들어갈 수 있어요`], ['seal-check', '프로필 인증 배지', '닉네임 옆에 학교 인증 표시가 붙어요'], ['shield-check', '같은 학교끼리 안전하게', '처음 만나는 사람도 같은 학교 학생이에요']].map(([ic, a, b]) => `<div><span class="n" style="background:#2F6FE4">${I(ic, 14, 'f')}</span><span style="flex:1;text-align:left"><b>${a}</b><span class="cap2">${b}</span></span></div>`).join('')}</div>
+      <p class="hint" style="text-align:left">학교 이메일은 인증에만 쓰고 다른 회원에게 보이지 않아요. 학교 이름만 배지로 표시돼요.</p>
+    </div></div>${cta(v.meet ? `<button type="button" class="btn pri" data-act="svBackToMeet">모임으로 돌아가 참여하기</button>` : `<button type="button" class="btn pri" data-act="tab" data-t="meets">우리 학교 모임 보기</button>`)}`;
+    return `${navBar('학교 인증')}<div class="scroll" style="padding-bottom:130px"><div class="pad">
+      <div style="font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.35;margin-top:6px">학교 이메일로<br>재학생 인증을 해 주세요</div>
+      <p class="cap" style="margin:8px 0 18px">같은 학교 학생끼리만 열리는 모임에 참여할 수 있어요.</p>
+      <label class="admlbl" for="sv-email">학교 이메일</label>
+      <input class="inp" id="sv-email" type="email" inputmode="email" placeholder="예: jeongyun@cau.ac.kr" value="${esc(v.email || '')}" ${v.step === 'code' ? 'disabled' : ''}>
+      ${v.step === 'code' ? `<div class="demo" style="margin-top:14px">${I('info', 16, 'f')}<span>프로토타입이라 메일 대신 여기에 코드를 보여 드려요: <b style="letter-spacing:.15em">${v.code}</b></span></div>
+      <label class="admlbl" for="sv-code" style="display:block;margin-top:16px">인증 코드 6자리</label>
+      <input class="inp" id="sv-code" inputmode="numeric" maxlength="6" style="font-size:26px;font-weight:800;letter-spacing:.35em;text-align:center" placeholder="······">` : ''}
+      ${errBox()}<p class="hint">학교 이메일은 인증에만 쓰고 공개되지 않아요.</p>
+    </div></div>${cta(v.step === 'code' ? `<button type="button" class="btn pri" data-act="svCheck">인증하기</button>` : `<button type="button" class="btn pri" data-act="svSend">인증 코드 받기</button>`)}`;
   },
   checked({ id }){
     const m = M(id), st = ST(m.store), chk = m.checkedIn || [], started = Date.now() >= m.startAt;
@@ -512,10 +539,11 @@ const screens = {
     const needVerify = S.authUser.provider === 'password' && !S.authUser.verified && B.mode !== 'local';
     return `${tabHead('<h1>마이</h1>')}<div class="scroll">
       ${needVerify ? `<div class="box" style="margin:4px 20px 6px;font-size:13.5px;line-height:1.55">${I('envelope-simple', 16, 'f', 'color:var(--acc);vertical-align:-3px')} <b>이메일 인증이 아직이에요.</b> ${esc(S.authUser.email)}로 보낸 링크를 눌러 주세요.<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="toggle" data-act="resendVerify">메일 다시 보내기</button><button type="button" class="toggle" data-act="checkVerify">인증했어요</button></div></div>` : ''}
-      <div class="prof">${av(uid, 'lg')}<div style="flex:1"><div class="row" style="gap:6px"><b style="font-size:20px">${esc(u.nickname)}</b>${gb(g)}</div><div class="cap" style="margin-top:3px">${esc(u.status || '')}${u.school ? ' · ' + esc(u.school) : ''}${u.area ? ' · ' + esc(u.area) : ''}</div></div><button type="button" class="toggle" data-act="editProfile">수정</button></div>
+      <div class="prof">${av(uid, 'lg')}<div style="flex:1"><div class="row" style="gap:6px"><b style="font-size:20px">${esc(u.nickname)}</b>${gb(g)}${svBadge(uid)}</div><div class="cap" style="margin-top:3px">${esc(u.status || '')}${u.school ? ' · ' + esc(u.school) : ''}${u.area ? ' · ' + esc(u.area) : ''}</div></div><button type="button" class="toggle" data-act="editProfile">수정</button></div>
       <div class="stats"><div><b>${s.trustN ? '★' + f1(s.trust) : '–'}</b><span>신뢰 별점 ${s.trustN}건</span></div><div><b>${s.attended}회</b><span>모임 참여</span></div><div><b>${P.left}회</b><span>남은 회원권</span></div></div>
       <div class="pad" style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
         <button type="button" class="opt" data-act="go" data-s="membership"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:var(--accs);color:var(--acc)">${I('ticket', 22, 'd')}</span><span style="flex:1"><b>회원권 관리</b><span class="cap2">${P.plan ? `${esc(PLANS[P.plan].name)} · ${P.left}회 남음${P.cancelAt ? ' · 해지 예약' : ''}` : P.trial ? '아직 없음 · 첫 모임 1회 무료' : '아직 없음'}</span></span>${I('caret-right', 18)}</button>
+        <button type="button" class="opt" data-act="goSchool"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:#EAF2FF;color:#2F6FE4">${I('seal-check', 22, 'd')}</span><span style="flex:1"><b>학교 인증</b><span class="cap2">${SV ? `${esc(SV.school)} 인증 완료 · 우리 학교 모임 참여 가능` : '학교 이메일로 인증하면 우리 학교 모임에 참여해요'}</span></span>${I('caret-right', 18)}</button>
         <button type="button" class="opt" data-act="go" data-s="payout"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:#E3F5EC;color:#0B8A55">${I('coins', 22, 'd')}</span><span style="flex:1"><b>주최 정산</b><span class="cap2">체크인 1명당 ${won(HOST_PAY)} · 이번 달 ${won(payoutRows().reduce((a, r) => a + r.amt, 0))}</span></span>${I('caret-right', 18)}</button>
       </div>
       <div class="div"></div>
@@ -683,6 +711,7 @@ const screens = {
       <div class="field"><span class="lb">매장</span>${storePicker(f.store, 'cstore', placesReady() ? '식당·카페 이름 검색 (전국)' : '매장 이름 검색')}</div>
       <div class="field"><span class="lb">좌석 예약 방법</span><div class="pills">${RS.map(([n, v]) => `<button type="button" class="${f.rsv === n ? 'on' : ''}" data-act="crsv" data-v="${n}">${n}</button>`).join('')}</div><p class="hint">예약은 주최자가 해당 앱에서 직접 해 주세요. MATCHIN은 예약을 대신하지 않아요.</p></div>
       <div class="field"><span class="lb">인원 (나 포함)</span><div class="seg">${[3, 4, 5, 6].map(n => `<button type="button" class="${f.cap === n ? 'on' : ''}" data-act="ccap" data-v="${n}">${n}명</button>`).join('')}</div></div>
+      <div class="field"><span class="lb">참여 범위</span><div class="seg"><button type="button" class="${!f.campus ? 'on' : ''}" data-act="ccampus" data-v="">누구나</button><button type="button" class="${f.campus ? 'on' : ''}" data-act="ccampus" data-v="1">${SV ? esc(SV.school) + ' 학생만' : '우리 학교 학생만'}</button></div>${f.campus && !SV ? '<p class="hint" style="color:var(--acc)">학교 인증을 먼저 해 주세요 (마이 › 학교 인증)</p>' : ''}</div>
       <div class="field"><span class="lb">이런 분 환영 <span class="cap2">선택</span></span><div class="pills">${TAGS.map(t => `<button type="button" class="${f.tags.includes(t) ? 'on' : ''}" data-act="ctag" data-v="${t}">${t}</button>`).join('')}</div></div>
       <div class="div" style="margin:28px -20px 6px"></div>
       <div class="sec" style="margin-top:20px">미식 소개서 <small>참가자가 모임을 고르는 근거</small></div>
@@ -853,6 +882,13 @@ const A = {
   pickPlace: d => { const p = (S.placeRes || [])[+d.i]; if (!p) return; track('place_pick', { category: p.cat }); const same = sameStore(p); if (same) return A[d.for]({ v: same.id }); setPlaces([p]); B.savePlace(p, me()).catch(e => { console.warn(e); toast(errText(e), true); }); A[d.for]({ v: p.id }); },
   photoDel: () => { S.draft.photo = ''; S.draft.thumb = ''; render(); },
   crsv: d => { S.form.rsv = d.v; render(); },
+  ccampus: d => { S.form.campus = !!d.v; render(); },
+  goSchool: d => { S.err = ''; S.sv = { step: SV ? 'done' : 'email', meet: d && d.id || null, code: '', email: '' }; go({ s: 'school' }); },
+  svSend: () => { const e = val('sv-email').trim().toLowerCase(); const m = e.match(/^[^@\s]+@([a-z0-9.-]+\.(ac\.kr|edu))$/); if (!m) { S.err = '학교 이메일(@○○.ac.kr)을 적어 주세요.'; return render(); }
+    S.sv.email = e; S.sv.school = SCH[m[1]] || m[1].split('.')[0].toUpperCase(); S.sv.code = String(Math.floor(100000 + Math.random() * 900000)); S.sv.step = 'code'; S.err = ''; render(); },
+  svCheck: () => { if (val('sv-code').trim() !== S.sv.code) { S.err = '코드가 맞지 않아요.'; return render(); }
+    const v = { school: S.sv.school, email: S.sv.email.replace(/^(.{2}).*(@.*)$/, '$1***$2'), at: Date.now() }; try { localStorage.setItem(SVKEY, JSON.stringify(v)); } catch (e) {} SV = v; S.svDone = v; S.sv.step = 'done'; S.err = ''; track('school_verify'); render(); toast(`${v.school} 학생 인증 완료`); },
+  svBackToMeet: () => { const id = S.sv.meet; S.stack.pop(); render(true); },
   ctag: d => { const t = S.form.tags, i = t.indexOf(d.v); if (i >= 0) t.splice(i, 1); else t.push(d.v); render(); },
   pledge: () => { S.form.pledge = !S.form.pledge; render(); },
   publish: () => {
@@ -866,7 +902,7 @@ const A = {
     if (!f.pledge) { S.err = '서약에 체크해 주세요.'; return render(); }
     const code = String(Math.floor(1000 + Math.random() * 9000));
     track('meet_create', { tags: (f.tags || []).join(',') || 'none', cap: f.cap });
-    run(async () => { const id = await B.createMeet({ host: me(), store: f.store, title: f.title.trim(), startAt: t, cap: f.cap, rsvBy: f.rsv, tags: f.tags, intro: { recent: f.recent.trim(), fav: f.fav.trim(), must: f.must.trim() }, members: [me()], checkedIn: [], status: 'open' }, code); S.code[id] = code; S.form = {}; S.tab = 'meets'; S.stack = [{ s: 'meets' }, { s: 'meet', id }]; }, '모임을 열었어요');
+    run(async () => { const id = await B.createMeet({ host: me(), store: f.store, title: f.title.trim(), startAt: t, cap: f.cap, rsvBy: f.rsv, tags: f.tags, ...(f.campus && SV ? { campus: SV.school } : {}), intro: { recent: f.recent.trim(), fav: f.fav.trim(), must: f.must.trim() }, members: [me()], checkedIn: [], status: 'open' }, code); S.code[id] = code; S.form = {}; S.tab = 'meets'; S.stack = [{ s: 'meets' }, { s: 'meet', id }]; }, '모임을 열었어요');
   },
   reportOpen: d => { S.err = ''; S.sheet = { type: 'report', target: d.id, kind: d.type, reason: '' }; render(); },
   repReason: d => { S.sheet.reason = d.v; S.sheet.memo = val('rep-memo'); render(); },
