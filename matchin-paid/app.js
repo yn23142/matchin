@@ -65,7 +65,7 @@ const PLANS = {
   campus: { name: '캠퍼스 제휴', price: 0, credits: 4, sub: '학생회·동아리 코드로 학기 이용', terms: '학기 단위 · 학교·단체가 결제', icon: 'users-four' }
 };
 const CAMPUS_CODES = { CAU2026: '중앙대 총학생회', CAUART: '예술공학대학 학생회' };
-const HOST_PAY = 2000;
+const HOST_PAY = 500; // 주최 1회당 정산 (참여자 1명 이상 체크인한 모임)
 const won = n => n.toLocaleString('ko-KR') + '원';
 const PKEY = 'matchin-paid-plan-v1';
 const P = (() => { try { return JSON.parse(localStorage.getItem(PKEY)) || null; } catch (e) { return null; } })() || { plan: null, left: 0, renew: null, trial: true, cancelAt: null, org: '', history: [] };
@@ -185,7 +185,7 @@ function passCard(){
   return `<button type="button" class="pass" data-act="go" data-s="membership" style="width:calc(100% - 40px);text-align:left;border:0"><div class="row"><span class="k">${I('ticket', 15, 'f')} ${esc(x.name)}</span></div>
     <div class="n">${P.left}회 <small>남음</small></div><div class="dots">${Array.from({ length: Math.max(4, P.left) }, (_, i) => `<i class="${i < P.left ? 'on' : ''}"></i>`).join('')}</div><div class="ft">${P.plan === 'monthly' ? (P.cancelAt ? `${dstr(P.cancelAt)}까지 이용 (해지 예약)` : `다음 결제 ${dstr(P.renew)}`) : P.plan === 'campus' ? esc(P.org) + ' 제휴' : '30일 안에 사용'} · 관리 ›</div></button>`;
 }
-function payoutRows(){ return S.meets.filter(m => m.host === me() && m.status !== 'cancelled').map(m => { const n = (m.checkedIn || []).filter(u => u !== me()).length; return { m, n, amt: n * HOST_PAY }; }).filter(r => r.n > 0 || r.m.startAt > Date.now()).sort((a, b) => b.m.startAt - a.m.startAt); }
+function payoutRows(){ return S.meets.filter(m => m.host === me() && m.status !== 'cancelled').map(m => { const n = (m.checkedIn || []).filter(u => u !== me()).length; return { m, n, amt: n > 0 ? HOST_PAY : 0 }; }).filter(r => r.n > 0 || r.m.startAt > Date.now()).sort((a, b) => b.m.startAt - a.m.startAt); }
 function meetCard(m){
   const st = ST(m.store), n = (m.members || []).length, joined = (m.members || []).includes(me());
   const full = n >= m.cap, past = m.startAt < Date.now() - 6 * 3600e3;
@@ -379,7 +379,7 @@ const screens = {
       <div class="filters" style="margin-top:18px">${F.map(([k, n]) => k === 'campus' ? `<button type="button" class="schbtn ${S.meetF === k ? 'on' : ''}" data-act="meetF" data-v="campus">${I(sc ? 'seal-check' : 'lock-simple', 15, 'f')}우리 학교${sc ? `<small>${campusAll.length}</small>` : ''}</button>` : `<button type="button" class="${S.meetF === k ? 'on' : ''}" data-act="meetF" data-v="${esc(k)}">${n}</button>`).join('')}</div>
       ${campusHead}
       ${S.meetF === 'campus' && !sc ? `<div class="pad" style="margin-top:14px"><button type="button" class="btn pri" data-act="goSchool">${I('seal-check', 18, 'f')} 학교 인증하고 우리 학교 모임 보기</button></div>` : ms.map(meetCard).join('') || `<div class="pad" style="margin-top:20px">${empty('users-three', '예정된 모임이 없어요', '가고 싶은 맛집이 있다면 직접 열어 보세요. 신입생·복학생 환영 모임도 좋아요.', `<button type="button" class="btn pri" style="width:auto;padding:12px 22px" data-act="go" data-s="create">모임 열기</button>`)}</div>`}
-      <div class="pad" style="margin-top:14px"><button type="button" class="opt" data-act="go" data-s="create" style="background:var(--g50);border-color:var(--g50)"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:var(--accs);color:var(--acc)">${I('chef-hat', 22, 'd')}</span><span style="flex:1"><b>나도 모임 열기</b><span class="cap2">주최는 무료 · 체크인 1명당 ${won(HOST_PAY)} 정산</span></span>${I('caret-right', 18)}</button></div>
+      <div class="pad" style="margin-top:14px"><button type="button" class="opt" data-act="go" data-s="create" style="background:var(--g50);border-color:var(--g50)"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:var(--accs);color:var(--acc)">${I('chef-hat', 22, 'd')}</span><span style="flex:1"><b>나도 모임 열기</b><span class="cap2">주최는 무료 · 모임 1회당 ${won(HOST_PAY)} 정산</span></span>${I('caret-right', 18)}</button></div>
     </div>${tabbar()}`;
   },
   meet({ id }){
@@ -467,7 +467,6 @@ const screens = {
         <div class="kv"><span>이 모임 후기 반영</span><b style="color:var(--acc)">동석 인증 ×1.5</b></div>
         <div class="kv"><span>체크인</span><b>${chk.length} / ${(m.members || []).length}명</b></div>
         <div class="kv"><span>사용한 참여권</span><b>${used ? (used.by === 'trial' ? '첫 모임 무료' : esc(PLANS[used.by] ? PLANS[used.by].name : '회원권') + ' 1회') : '회원권 1회'}</b></div>
-        <div class="kv"><span>주최자 정산</span><b>+${won(HOST_PAY)} (내 체크인분)</b></div>
       </div>
       <div class="avrow">${chk.map(u => `<span>${av(u, 'sm')}<em>${esc(nick(u))}</em></span>`).join('')}</div>
       <div class="sec" style="text-align:left;margin-top:22px">이제 할 일</div>
@@ -557,7 +556,7 @@ const screens = {
       <div class="pad" style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
         <button type="button" class="opt" data-act="go" data-s="membership"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:var(--accs);color:var(--acc)">${I('ticket', 22, 'd')}</span><span style="flex:1"><b>회원권 관리</b><span class="cap2">${P.plan ? `${esc(PLANS[P.plan].name)} · ${P.left}회 남음${P.cancelAt ? ' · 해지 예약' : ''}` : P.trial ? '아직 없음 · 첫 모임 1회 무료' : '아직 없음'}</span></span>${I('caret-right', 18)}</button>
         <button type="button" class="opt" data-act="goSchool"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:#EAF2FF;color:#2F6FE4">${I('seal-check', 22, 'd')}</span><span style="flex:1"><b>학교 인증</b><span class="cap2">${SV ? `${esc(SV.school)} 인증 완료 · 우리 학교 모임 참여 가능` : '학교 이메일로 인증하면 우리 학교 모임에 참여해요'}</span></span>${I('caret-right', 18)}</button>
-        <button type="button" class="opt" data-act="go" data-s="payout"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:#E3F5EC;color:#0B8A55">${I('coins', 22, 'd')}</span><span style="flex:1"><b>주최 정산</b><span class="cap2">체크인 1명당 ${won(HOST_PAY)} · 이번 달 ${won(payoutRows().reduce((a, r) => a + r.amt, 0))}</span></span>${I('caret-right', 18)}</button>
+        <button type="button" class="opt" data-act="go" data-s="payout"><span class="thumb" style="width:40px;height:40px;border-radius:12px;background:#E3F5EC;color:#0B8A55">${I('coins', 22, 'd')}</span><span style="flex:1"><b>주최 정산</b><span class="cap2">모임 1회당 ${won(HOST_PAY)} · 이번 달 ${won(payoutRows().reduce((a, r) => a + r.amt, 0))}</span></span>${I('caret-right', 18)}</button>
       </div>
       <div class="div"></div>
       <div class="pad"><div class="sec">등급</div>
@@ -642,9 +641,6 @@ const screens = {
       <div class="plans">${['monthly', 'single', 'campus'].map(card).join('')}</div>
       <div class="sec" style="margin-top:26px">회원권으로 쓰는 것</div>
       <div class="incl">${[['users-three', '맛집 모임 참여', '체크인하면 동석 인증 후기 작성'], ['chats-circle', '모임 대화방', '참여자끼리만 열려요'], ['seal-check', '동석 인증 배지', '내 후기 가중치 ×1.5'], ['shield-check', '노쇼 보호', '24시간 전 취소하면 횟수 복원']].map(([i, a, b]) => `<div>${I(i, 20, 'd', 'color:var(--acc)')}<span><b>${a}</b><span class="cap2">${b}</span></span></div>`).join('')}</div>
-      <div class="sec" style="margin-top:26px">돈은 어디로 가나요</div>
-      <div class="split"><div style="flex:${HOST_PAY}"><b>${won(HOST_PAY)}</b><span>주최자 정산</span></div><div style="flex:${2725 - HOST_PAY}" class="m"><b>725원</b><span>운영</span></div></div>
-      <p class="hint">월 회원권 1회(2,725원) 기준. 매장에서는 돈을 받지 않아요. 그래서 순위·후기에 광고가 없어요.</p>
     </div></div>${cta(`<button type="button" class="btn pri" data-act="toCheckout">${p.plan === 'campus' ? '제휴 코드 입력하기' : `${won(PLANS[p.plan].price)} 결제하러 가기`}</button>`)}`;
   },
   checkout(){
@@ -697,10 +693,10 @@ const screens = {
   payout(){
     const rows = payoutRows(), sum = rows.reduce((a, r) => a + r.amt, 0);
     return `${navBar('주최 정산')}<div class="scroll" style="padding-bottom:40px"><div class="pad">
-      <div class="mcardx" style="background:linear-gradient(140deg,#0B8A55,#14B573)"><div class="row"><span class="k">${I('coins', 15, 'f')} 이번 달 정산 예정</span></div><div class="n">${won(sum)}</div><div class="ft">체크인한 참여자 1명당 ${won(HOST_PAY)} · 매달 10일 지급</div></div>
+      <div class="mcardx" style="background:linear-gradient(140deg,#0B8A55,#14B573)"><div class="row"><span class="k">${I('coins', 15, 'f')} 이번 달 정산 예정</span></div><div class="n">${won(sum)}</div><div class="ft">모임 1회당 ${won(HOST_PAY)} · 매달 10일 지급</div></div>
       <div class="sec" style="margin-top:24px">내가 연 모임</div>
       ${rows.map(r => `<div class="hist"><span style="min-width:0"><b>${esc(r.m.title)}</b><span class="cap2" style="display:block">${when(r.m.startAt)} · 체크인 ${r.n}명</span></span><span class="sp"></span><b>${won(r.amt)}</b></div>`).join('') || '<p class="cap2">아직 연 모임이 없어요</p>'}
-      <p class="hint" style="margin-top:16px">주최자 본인은 정산 인원에서 빠져요. 체크인하지 않은 노쇼 인원은 정산되지 않아서, 주최자가 현장 QR을 꼭 띄우게 돼요.</p>
+      <p class="hint" style="margin-top:16px">참여자가 1명 이상 현장 QR로 체크인한 모임만 정산돼요. 그래서 주최자가 현장 QR을 꼭 띄우게 돼요.</p>
       <button type="button" class="btn line" style="margin-top:14px" data-act="go" data-s="create">모임 열기</button>
     </div></div>`;
   },
